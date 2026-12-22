@@ -37,7 +37,7 @@ class Config:
     SESSION_TTL = 24 * 60 * 60  # 24 hours in seconds
 
     # Admin login throttling: failed attempts are counted in the database
-    # (migration 008), since serverless instances share no memory
+    # (migration 009), since serverless instances share no memory
     LOGIN_IP_MAX_FAILURES = 10
     LOGIN_IP_WINDOW_MINUTES = 15
     LOGIN_EMAIL_MAX_FAILURES = 20

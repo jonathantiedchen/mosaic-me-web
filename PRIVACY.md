@@ -19,7 +19,7 @@ you change any of it, update the privacy page in the same change.
 | Daily totals (counts only) | `analytics_summary` materialized view | Yes | indefinitely (no personal data) | — |
 | Feedback: rating, comment (≤1000 chars), optional mosaic ID, visitor ID, time | `user_feedback` | Yes | 365 days (`cleanup_old_feedback`, migration 007) | Art. 6(1)(f) |
 | Admin email, password hash (bcrypt), login times, hashed refresh tokens | `admins`, `refresh_tokens` | Yes | until the admin is deleted; expired tokens cleaned up daily | Art. 6(1)(f) |
-| Failed admin logins: email entered, HMAC of client IP (keyed with `JWT_SECRET_KEY`), time | `login_attempts` | Yes | under 2 days (`cleanup_old_login_attempts`, migration 008) | Art. 6(1)(f) |
+| Failed admin logins: email entered, HMAC of client IP (keyed with `JWT_SECRET_KEY`), time | `login_attempts` | Yes | under 2 days (`cleanup_old_login_attempts`, migration 009) | Art. 6(1)(f) |
 | Turnstile bot check on upload, feedback and login: IP and browser/device signals | Cloudflare (in the visitor's browser); our backend only redeems the token | By Cloudflare | per Cloudflare's Turnstile privacy addendum | Art. 6(1)(f) |
 | Request logs incl. IP address and user agent | Vercel (host) | By Vercel | per Vercel's plan | Art. 6(1)(f) |
 

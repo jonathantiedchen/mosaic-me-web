@@ -1,6 +1,6 @@
 import { LegalLayout } from '../components/LegalLayout';
 
-// Keep in sync with the code: retention periods live in backend/migrations/005, 007 and 008
+// Keep in sync with the code: retention periods live in backend/migrations/005, 007 and 009
 export function PrivacyPage() {
   return (
     <LegalLayout title="Privacy policy">

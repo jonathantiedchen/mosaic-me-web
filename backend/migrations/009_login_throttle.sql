@@ -1,4 +1,4 @@
--- Migration 008: Throttle admin login attempts
+-- Migration 009: Throttle admin login attempts
 --
 -- Each failed admin login is recorded so the backend can refuse further
 -- attempts for a while (see LOGIN_* settings in backend/src/config.py). The
@@ -37,7 +37,7 @@ SET search_path = public;
 
 REVOKE EXECUTE ON FUNCTION cleanup_old_login_attempts() FROM PUBLIC, anon, authenticated;
 
-SELECT cron.schedule('cleanup-old-login-attempts', '57 3 * * *', $$SELECT cleanup_old_login_attempts()$$);
+SELECT cron.schedule('cleanup-old-login-attempts', '7 4 * * *', $$SELECT cleanup_old_login_attempts()$$);
 
 -- To run this migration (before deploying the backend that uses it):
--- psql $DATABASE_URL -f backend/migrations/008_login_throttle.sql
+-- psql $DATABASE_URL -f backend/migrations/009_login_throttle.sql
