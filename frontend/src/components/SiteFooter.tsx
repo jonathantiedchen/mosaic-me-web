@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Github } from 'lucide-react';
+import { Github, Lock } from 'lucide-react';
 
 const LINK_CLASS = 'text-text-muted hover:text-text-primary transition-colors';
 const SMALL = { fontSize: '12px', fontWeight: 300 } as const;
@@ -14,6 +14,11 @@ export function SiteFooter() {
         </p>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <Link to="/privacy" className={LINK_CLASS} style={SMALL}>Privacy</Link>
+          {/* Goes to the login page first when signed out */}
+          <Link to="/admin/dashboard" className={`flex items-center gap-1.5 ${LINK_CLASS}`} style={SMALL}>
+            <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Admin
+          </Link>
           <a
             href="https://github.com/jonathantiedchen/mosaic-me-web"
             target="_blank"
