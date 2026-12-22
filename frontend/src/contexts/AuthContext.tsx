@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
 import { authFetch, refreshTokens, SESSION_EXPIRED_EVENT } from '../services/authFetch';
-import { turnstileHeaders } from '../services/turnstile';
 
 interface Admin {
   id: string;
@@ -12,7 +11,7 @@ interface Admin {
 interface AuthContextType {
   isAuthenticated: boolean;
   admin: Admin | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (code: string, state: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshToken: () => Promise<void>;
   isLoading: boolean;
@@ -68,15 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (code: string, state: string) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      const response = await fetch(`${API_BASE_URL}/auth/github`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(await turnstileHeaders('login')),
-        },
-        body: JSON.stringify({ email, password })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, state })
       });
 
       if (!response.ok) {

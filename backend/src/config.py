@@ -36,14 +36,12 @@ class Config:
     # Session
     SESSION_TTL = 24 * 60 * 60  # 24 hours in seconds
 
-    # Admin login throttling: failed attempts are counted in the database
-    # (migration 009), since serverless instances share no memory
-    LOGIN_IP_MAX_FAILURES = 10
-    LOGIN_IP_WINDOW_MINUTES = 15
-    LOGIN_EMAIL_MAX_FAILURES = 20
-    LOGIN_EMAIL_WINDOW_MINUTES = 60
+    # Admin login with GitHub. The OAuth app's callback URL must be
+    # <site>/admin/login. Without both values nobody can log in.
+    GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
+    GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
 
-    # Cloudflare Turnstile bot check on login, feedback, upload and share links.
+    # Cloudflare Turnstile bot check on feedback, upload and share links.
     # Off while TURNSTILE_SECRET_KEY is unset (local development); set it
     # together with the frontend's VITE_TURNSTILE_SITE_KEY.
     TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
@@ -61,10 +59,6 @@ class Config:
     # Analytics
     ANALYTICS_ENABLED = os.getenv("ANALYTICS_ENABLED", "true").lower() == "true"
     ANALYTICS_SALT = os.getenv("ANALYTICS_SALT", "change-me-in-production-random-salt")
-
-    # Initial Admin (for setup)
-    INITIAL_ADMIN_EMAIL = os.getenv("INITIAL_ADMIN_EMAIL", "admin@example.com")
-    INITIAL_ADMIN_PASSWORD = os.getenv("INITIAL_ADMIN_PASSWORD", "changeme123")
 
     # Paths
     BASE_DIR = Path(__file__).parent

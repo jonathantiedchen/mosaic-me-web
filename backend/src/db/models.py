@@ -32,7 +32,8 @@ class Admin(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(255), unique=True, nullable=False, index=True)
-    password_hash = Column(String(255), nullable=False)
+    # Numeric GitHub user id; the account that may log in as this admin
+    github_id = Column(BigInteger, unique=True, nullable=True)
     full_name = Column(String(255), nullable=True)
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
@@ -128,17 +129,6 @@ class AnalyticsEvent(Base):
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "metadata": self.event_metadata,
         }
-
-
-class LoginAttempt(Base):
-    """A failed admin login, kept briefly to throttle password guessing."""
-
-    __tablename__ = "login_attempts"
-
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
-    email = Column(String(255), nullable=False)
-    ip_hash = Column(String(64), nullable=False)
-    attempted_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class UserFeedback(Base):

@@ -34,15 +34,15 @@ Preview deployments (one per branch/PR) take the place of a staging environment.
 
 1. Create a project (region: Frankfurt, `eu-central-1`, to sit next to the
    `fra1` Vercel function region).
-2. Apply the migrations in order, `001` to `007`, with the SQL editor or `psql`:
+2. Apply the migrations in order with the SQL editor or `psql`:
 
    ```bash
-   for f in backend/migrations/00*.sql; do psql "$SUPABASE_DIRECT_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+   for f in backend/migrations/0*.sql; do psql "$SUPABASE_DIRECT_URL" -v ON_ERROR_STOP=1 -f "$f"; done
    ```
 
    Migration `005` is required on Supabase. It turns on row-level security,
    revokes the Data API roles' access to every table, view and function (so the
-   public anon key cannot read admin password hashes or call cleanup functions),
+   public anon key cannot read admin accounts or call cleanup functions),
    and schedules the cleanup jobs. Migration `007` adds the feedback retention
    job (365 days) that the privacy policy promises.
 3. Under **Connect**, copy the **Transaction pooler** connection string (port
@@ -65,6 +65,7 @@ Preview deployments (one per branch/PR) take the place of a staging environment.
    | --- | --- |
    | `JWT_SECRET_KEY` | `openssl rand -hex 32` |
    | `ANALYTICS_SALT` | `openssl rand -hex 16` |
+   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | from the GitHub OAuth app (section 3), Production only |
    | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` (optional) |
    | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` (optional) |
 
@@ -77,7 +78,12 @@ Preview deployments (one per branch/PR) take the place of a staging environment.
 
 ## 3. Admin user
 
-Run locally against the Supabase database:
+Admins log in with GitHub; no passwords are stored.
+
+1. Create an OAuth app at https://github.com/settings/developers with callback URL
+   `https://www.mosaic-me.app/admin/login`, and set its ID and secret in Vercel.
+   An OAuth app has one callback URL, so preview deployments cannot log in.
+2. Allow a GitHub account by running this against the Supabase database:
 
 ```bash
 cd backend
@@ -86,7 +92,7 @@ DATABASE_URL="<supabase direct or session pooler URL>" python scripts/create_adm
 
 ## Copying data from another Postgres
 
-Apply migrations `001`–`007` to the new database first, then copy only the data:
+Apply all migrations to the new database first, then copy only the data:
 
 ```bash
 pg_dump "$OLD_DATABASE_URL" --data-only --no-owner --no-privileges \

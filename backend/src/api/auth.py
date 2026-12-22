@@ -1,24 +1,21 @@
 """Authentication API endpoints."""
 from datetime import timedelta
-from functools import lru_cache
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 import logging
-import math
 import secrets
 import uuid
 
 from ..config import config
 from ..db.database import get_db
 from ..db.models import Admin, RefreshToken, utcnow
-from ..services import login_throttle
+from ..services import github_oauth
 from ..services.auth import AuthService
-from ..services.request_info import client_ip
-from ..services.turnstile import require_turnstile
 
 logger = logging.getLogger(__name__)
 
@@ -33,10 +30,10 @@ auth_service = AuthService(
 
 
 # Pydantic models for request/response
-class LoginRequest(BaseModel):
-    """Login request model."""
-    email: EmailStr
-    password: str
+class GithubLoginRequest(BaseModel):
+    """What GitHub put in the callback URL."""
+    code: str = Field(..., min_length=1, max_length=512)
+    state: str = Field(..., min_length=1, max_length=512)
 
 
 class TokenResponse(BaseModel):
@@ -61,67 +58,94 @@ class AdminResponse(BaseModel):
 
 # Authentication endpoints
 
-@lru_cache(maxsize=1)
-def _dummy_password_hash() -> str:
-    """A hash no password matches, checked when the email is unknown."""
-    return auth_service.hash_password(secrets.token_urlsafe(32))
+# Ties the callback to the browser that started the login, so nobody can log
+# someone else's browser in with a code of their own
+STATE_COOKIE = "github_login_state"
+STATE_COOKIE_PATH = f"{config.API_V1_PREFIX}/auth/github"
+STATE_TTL_SECONDS = 10 * 60
 
 
-@router.post("/auth/login", response_model=TokenResponse)
-async def login(
-    request: Request,
-    credentials: LoginRequest,
+@router.get("/auth/github/start")
+async def start_github_login(request: Request):
+    """Send the browser to GitHub to log in."""
+    if not github_oauth.is_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="GitHub login is not configured"
+        )
+
+    state = secrets.token_urlsafe(32)
+    response = RedirectResponse(
+        github_oauth.authorize_url(state),
+        status_code=status.HTTP_302_FOUND,
+        headers={"Cache-Control": "no-store"},
+    )
+    response.set_cookie(
+        STATE_COOKIE, state,
+        max_age=STATE_TTL_SECONDS,
+        path=STATE_COOKIE_PATH,
+        httponly=True,
+        samesite="lax",
+        # Plain http is only for local development
+        secure=request.url.hostname not in ("localhost", "127.0.0.1"),
+    )
+    return response
+
+
+@router.post("/auth/github", response_model=TokenResponse)
+async def github_login(
+    body: GithubLoginRequest,
+    response: Response,
+    state_cookie: Optional[str] = Cookie(None, alias=STATE_COOKIE),
     db: AsyncSession = Depends(get_db),
-    _bot_check: None = Depends(require_turnstile("login")),
 ):
     """
-    Authenticate admin user and return JWT tokens.
+    Finish a GitHub login and return JWT tokens.
 
     Args:
-        request: HTTP request (for the client IP)
-        credentials: Email and password
+        body: Code and state from the callback URL
+        response: HTTP response (to clear the state cookie)
+        state_cookie: State set by /auth/github/start in this browser
         db: Database session
 
     Returns:
         Access token and refresh token
 
     Raises:
-        HTTPException: If authentication fails or there were too many failed attempts
+        HTTPException: If the login is invalid or the GitHub account is not an admin
     """
     try:
-        email = credentials.email.lower()
-        ip_hash = login_throttle.hash_ip(client_ip(request))
-
-        wait_seconds = await login_throttle.seconds_until_allowed(db, email, ip_hash)
-        if wait_seconds:
-            logger.warning(f"Login throttled for {email}: too many failed attempts")
+        if not github_oauth.is_enabled():
             raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Too many failed login attempts. Try again in {math.ceil(wait_seconds / 60)} minutes.",
-                headers={"Retry-After": str(wait_seconds)},
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="GitHub login is not configured"
             )
 
-        # Find admin by email
+        if not state_cookie or not secrets.compare_digest(state_cookie.encode(), body.state.encode()):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="This login has expired. Please try again."
+            )
+        response.delete_cookie(STATE_COOKIE, path=STATE_COOKIE_PATH)
+
+        github_id = await github_oauth.fetch_user_id(body.code)
+        if github_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="GitHub could not confirm this login. Please try again."
+            )
+
         result = await db.execute(
-            select(Admin).where(Admin.email == credentials.email)
+            select(Admin).where(Admin.github_id == github_id)
         )
         admin = result.scalar_one_or_none()
 
-        # Always run bcrypt, so the response time does not reveal whether the email exists
-        password_ok = auth_service.verify_password(
-            credentials.password,
-            admin.password_hash if admin else _dummy_password_hash(),
-        )
-
-        if not admin or not admin.is_active or not password_ok:
-            logger.warning(f"Failed login attempt for: {email}")
-            await login_throttle.record_failure(db, email, ip_hash)
+        if not admin or not admin.is_active:
+            logger.warning(f"Login refused for GitHub account {github_id}: not an active admin")
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid email or password"
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This GitHub account has no admin access."
             )
-
-        await login_throttle.clear_failures(db, email)
 
         # Create tokens
         access_token = auth_service.create_access_token(
