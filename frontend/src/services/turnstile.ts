@@ -1,6 +1,6 @@
 /**
  * Cloudflare Turnstile bot check for requests the backend protects
- * (admin login, feedback, mosaic upload).
+ * (admin login, feedback, mosaic upload, share links).
  *
  * Each protected request gets a fresh one-time token: a widget is rendered,
  * solved (usually with no interaction at all) and removed again. Only when
@@ -12,7 +12,7 @@ const SITE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const TOKEN_HEADER = 'CF-Turnstile-Response';
 
-export type TurnstileAction = 'login' | 'feedback' | 'upload';
+export type TurnstileAction = 'login' | 'feedback' | 'upload' | 'share';
 
 interface TurnstileOptions {
   sitekey: string;

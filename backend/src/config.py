@@ -43,7 +43,7 @@ class Config:
     LOGIN_EMAIL_MAX_FAILURES = 20
     LOGIN_EMAIL_WINDOW_MINUTES = 60
 
-    # Cloudflare Turnstile bot check on login, feedback and upload.
+    # Cloudflare Turnstile bot check on login, feedback, upload and share links.
     # Off while TURNSTILE_SECRET_KEY is unset (local development); set it
     # together with the frontend's VITE_TURNSTILE_SITE_KEY.
     TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
