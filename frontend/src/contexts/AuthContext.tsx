@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
 import { authFetch, refreshTokens, SESSION_EXPIRED_EVENT } from '../services/authFetch';
+import { turnstileHeaders } from '../services/turnstile';
 
 interface Admin {
   id: string;
@@ -72,14 +73,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(await turnstileHeaders('login')),
         },
         body: JSON.stringify({ email, password })
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Login failed');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(typeof errorData.detail === 'string' ? errorData.detail : 'Login failed');
       }
 
       const data = await response.json();

@@ -179,3 +179,12 @@
     @apply text-text-primary font-medium;
   }
 }
+
+/* Cloudflare Turnstile bot check: only visible when Cloudflare wants a click */
+.turnstile-challenge {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60; /* above dialogs */
+}

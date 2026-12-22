@@ -9,6 +9,7 @@ import logging
 from ..db.database import get_db
 from ..db.models import Admin
 from ..services.feedback import feedback_service, COMMENT_MAX_LENGTH
+from ..services.turnstile import require_turnstile
 from .auth import get_current_admin
 
 logger = logging.getLogger(__name__)
@@ -86,7 +87,8 @@ class RecentFeedbackItem(BaseModel):
 async def submit_feedback(
     request: Request,
     submission: FeedbackSubmission,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    _bot_check: None = Depends(require_turnstile("feedback")),
 ):
     """
     Submit user feedback, for a mosaic session or the app in general.

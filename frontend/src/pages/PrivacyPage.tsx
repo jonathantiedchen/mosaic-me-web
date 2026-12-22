@@ -1,12 +1,13 @@
 import { LegalLayout } from '../components/LegalLayout';
 
-// Keep in sync with the code: retention periods live in backend/migrations/005 and 007
+// Keep in sync with the code: retention periods live in backend/migrations/005, 007 and 008
 export function PrivacyPage() {
   return (
     <LegalLayout title="Privacy policy">
       <p className="lead">
-        Mosaic-Me needs no account, sets no cookies, loads no third-party scripts and does not store
-        the photos you upload. This page explains what is processed anyway and why.
+        Mosaic-Me needs no account, sets no cookies, loads no third-party scripts apart from a bot
+        check when you submit something, and does not store the photos you upload. This page explains
+        what is processed anyway and why.
       </p>
 
       <h2>1. Controller</h2>
@@ -69,32 +70,49 @@ export function PrivacyPage() {
       </p>
       <p>Legal basis: Art. 6(1)(f) GDPR (our legitimate interest in improving the service).</p>
 
-      <h2>6. Database</h2>
+      <h2>6. Bot protection</h2>
+      <p>
+        When you create a mosaic, send feedback or log in, your browser loads Cloudflare Turnstile from
+        Cloudflare, Inc., USA. It checks that the request comes from a person rather than an automated
+        program, usually without you having to do anything. For this check Cloudflare processes your IP
+        address and technical information about your browser and device, as described in the{' '}
+        <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Turnstile privacy addendum</a>.
+        We only receive the result of the check.
+      </p>
+      <p>
+        Legal basis: Art. 6(1)(f) GDPR (our legitimate interest in protecting the service and its costs
+        from automated abuse). Transfers to the USA rely on the EU-US Data Privacy Framework and the EU
+        Standard Contractual Clauses. Cloudflare's data processing addendum applies to our use of Turnstile.
+      </p>
+
+      <h2>7. Database</h2>
       <p>
         Usage statistics and feedback are stored in a PostgreSQL database run by Supabase Inc. in Frankfurt, Germany (region eu-central-1).
         We have a data processing agreement with Supabase.
       </p>
 
-      <h2>7. Fonts</h2>
+      <h2>8. Fonts</h2>
       <p>
         The fonts on this site (DM Sans and DM Serif Display) are served from our own domain. Your
         browser does not connect to Google or any other font provider.
       </p>
 
-      <h2>8. External links</h2>
+      <h2>9. External links</h2>
       <p>
         We link to LEGO Pick-a-Brick, BrickLink, GitHub and Unsplash. These sites are only contacted if
         you click a link; from then on their own privacy policies apply.
       </p>
 
-      <h2>9. Admin area</h2>
+      <h2>10. Admin area</h2>
       <p>
         The admin dashboard is only for the site operator. Logging in stores a session token in that
         browser's local storage. Admin email addresses, password hashes and login times are stored to
-        secure the account. Visitors are never asked to log in.
+        secure the account. Visitors are never asked to log in. To stop password guessing, each failed
+        login attempt is recorded with the email address entered, a keyed hash of the IP address (never
+        the address itself) and the time; these records are deleted within two days.
       </p>
 
-      <h2>10. Your rights</h2>
+      <h2>11. Your rights</h2>
       <p>You have the right to:</p>
       <ul>
         <li>access the data we hold about you (Art. 15 GDPR),</li>
@@ -118,8 +136,8 @@ export function PrivacyPage() {
         mosaic. There is no automated decision-making or profiling.
       </p>
 
-      <h2>11. Changes</h2>
-      <p>We update this policy when the service changes. Last updated: 27 October 2026.</p>
+      <h2>12. Changes</h2>
+      <p>We update this policy when the service changes. Last updated: 9 December 2026.</p>
     </LegalLayout>
   );
 }

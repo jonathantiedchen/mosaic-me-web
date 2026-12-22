@@ -9,6 +9,7 @@ from .api import upload, export, palettes, auth, analytics, feedback
 from .db.database import init_db, close_db, SessionLocal
 from .middleware.analytics import AnalyticsMiddleware
 from .services.analytics import analytics_service
+from .services import turnstile
 
 # Configure logging
 logging.basicConfig(
@@ -73,6 +74,8 @@ async def startup_event():
     logger.info(f"Starting {config.APP_NAME} v{config.VERSION}")
     logger.info(f"API available at: {config.API_V1_PREFIX}")
     logger.info(f"API documentation available at: /docs")
+    if not turnstile.is_enabled():
+        logger.warning("Turnstile bot check is OFF: TURNSTILE_SECRET_KEY is not set")
 
     # Initialize database connection
     try:

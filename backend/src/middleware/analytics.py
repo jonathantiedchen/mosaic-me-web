@@ -6,6 +6,8 @@ import hashlib
 import uuid
 import logging
 
+from ..services.request_info import client_ip
+
 logger = logging.getLogger(__name__)
 
 
@@ -82,11 +84,7 @@ class AnalyticsMiddleware(BaseHTTPMiddleware):
         Returns:
             SHA256 hash of the daily visitor identifier
         """
-        # Get IP address from headers (Vercel sets X-Forwarded-For)
-        ip_address = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        if not ip_address:
-            ip_address = request.client.host if request.client else "unknown"
-
+        ip_address = client_ip(request)
         user_agent = request.headers.get("user-agent", "unknown")
 
         # Get current date (YYYY-MM-DD) - this makes the hash change daily

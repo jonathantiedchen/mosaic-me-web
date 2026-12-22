@@ -1,4 +1,5 @@
 import { authFetch } from './authFetch';
+import { turnstileHeaders } from './turnstile';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -28,7 +29,7 @@ class FeedbackService {
   async submit(feedbackType: FeedbackType, comment: string, sessionId?: string): Promise<void> {
     const response = await fetch(`${API_BASE_URL}/feedback/submit`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await turnstileHeaders('feedback')) },
       body: JSON.stringify({
         session_id: sessionId || null,
         feedback_type: feedbackType,

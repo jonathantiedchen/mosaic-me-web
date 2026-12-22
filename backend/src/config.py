@@ -36,9 +36,21 @@ class Config:
     # Session
     SESSION_TTL = 24 * 60 * 60  # 24 hours in seconds
 
-    # Rate Limiting
-    RATE_LIMIT_REQUESTS = int(os.getenv("RATE_LIMIT_REQUESTS", 60))
-    RATE_LIMIT_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW", 3600))  # 1 hour
+    # Admin login throttling: failed attempts are counted in the database
+    # (migration 008), since serverless instances share no memory
+    LOGIN_IP_MAX_FAILURES = 10
+    LOGIN_IP_WINDOW_MINUTES = 15
+    LOGIN_EMAIL_MAX_FAILURES = 20
+    LOGIN_EMAIL_WINDOW_MINUTES = 60
+
+    # Cloudflare Turnstile bot check on login, feedback and upload.
+    # Off while TURNSTILE_SECRET_KEY is unset (local development); set it
+    # together with the frontend's VITE_TURNSTILE_SITE_KEY.
+    TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
+    # Frontend hostnames a token may come from, e.g. "mosaic-me.app,www.mosaic-me.app"
+    TURNSTILE_HOSTNAMES = frozenset(
+        host.strip() for host in os.getenv("TURNSTILE_HOSTNAMES", "").split(",") if host.strip()
+    )
 
     # JWT Authentication (required: anyone who knows the key can sign admin tokens)
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
