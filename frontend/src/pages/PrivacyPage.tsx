@@ -1,6 +1,6 @@
 import { LegalLayout } from '../components/LegalLayout';
 
-// Keep in sync with the code: retention periods live in backend/migrations/005 and 007 to 009
+// Keep in sync with the code: retention periods live in backend/migrations/005, 007 and 008
 export function PrivacyPage() {
   return (
     <LegalLayout title="Privacy policy">
@@ -92,7 +92,7 @@ export function PrivacyPage() {
 
       <h2>7. Bot protection</h2>
       <p>
-        When you create a mosaic, get a share link, send feedback or log in, your browser loads Cloudflare Turnstile from
+        When you create a mosaic, get a share link or send feedback, your browser loads Cloudflare Turnstile from
         Cloudflare, Inc., USA. It checks that the request comes from a person rather than an automated
         program, usually without you having to do anything. For this check Cloudflare processes your IP
         address and technical information about your browser and device, as described in the{' '}
@@ -125,11 +125,10 @@ export function PrivacyPage() {
 
       <h2>11. Admin area</h2>
       <p>
-        The admin dashboard is only for the site operator. Logging in stores a session token in that
-        browser's local storage. Admin email addresses, password hashes and login times are stored to
-        secure the account. Visitors are never asked to log in. To stop password guessing, each failed
-        login attempt is recorded with the email address entered, a keyed hash of the IP address (never
-        the address itself) and the time; these records are deleted within two days.
+        The admin dashboard is only for the site operator, who logs in with a GitHub account. GitHub,
+        Inc., USA tells us only which account it is, and we store its ID, an email address and login
+        times. A short-lived cookie protects the login itself, and a session token is kept in that
+        browser's local storage. Visitors are never asked to log in and get neither.
       </p>
 
       <h2>12. Your rights</h2>

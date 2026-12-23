@@ -1,30 +1,55 @@
-import { useState, FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Lock, Mail, AlertCircle, LogIn } from 'lucide-react';
+import { Lock, AlertCircle, Github } from 'lucide-react';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
+
+/** Starts the GitHub login, and finishes it when GitHub sends the browser back here with a code */
 export function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  // The code works only once, so never send it twice (effects run twice in development)
+  const handled = useRef(false);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (handled.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    if (!params.has('error') && !(code && state)) return;
+
+    handled.current = true;
+    // Keep the code out of the browser history
+    window.history.replaceState(null, '', window.location.pathname);
+
+    if (!code || !state) {
+      setError('GitHub login was cancelled.');
+      return;
+    }
+    setIsLoading(true);
+    login(code, state)
+      .then(() => navigate('/admin/dashboard', { replace: true }))
+      .catch(err => {
+        setError(err instanceof Error ? err.message : 'Login failed');
+        setIsLoading(false);
+      });
+  }, [login, navigate]);
+
+  const handleLogin = () => {
     setError('');
     setIsLoading(true);
-
-    try {
-      await login(email, password);
-      navigate('/admin/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid email or password');
-    } finally {
-      setIsLoading(false);
-    }
+    window.location.assign(`${API_BASE_URL}/auth/github/start`);
   };
+
+  // Coming back with the browser's back button can restore the page mid-redirect
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => e.persisted && setIsLoading(false);
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-bg">
@@ -47,7 +72,7 @@ export function LoginPage() {
 
           {/* Error message */}
           {error && (
-            <div className="mb-6 border border-error/50 bg-error/10 p-4 flex items-start gap-3 rounded-sm">
+            <div role="alert" className="mb-6 border border-error/50 bg-error/10 p-4 flex items-start gap-3 rounded-sm">
               <AlertCircle className="w-5 h-5 text-error-light flex-shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-sm font-semibold text-error-light">Login Failed</h3>
@@ -56,71 +81,23 @@ export function LoginPage() {
             </div>
           )}
 
-          {/* Login form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email field */}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-text-subtle mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-text-muted" />
-                </div>
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-3 bg-surface border border-border rounded-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent"
-                  placeholder="admin@example.com"
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-
-            {/* Password field */}
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-text-subtle mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-text-muted" />
-                </div>
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-3 bg-surface border border-border rounded-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent"
-                  placeholder="••••••••"
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-
-            {/* Submit button */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-accent text-bg font-semibold rounded-sm hover:bg-accent-hover focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-bg border-t-transparent rounded-full animate-spin"></div>
-                  <span>Logging in...</span>
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-5 h-5" />
-                  <span>Log In</span>
-                </>
-              )}
-            </button>
-          </form>
+          <button
+            onClick={handleLogin}
+            disabled={isLoading}
+            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-accent text-bg font-semibold rounded-sm hover:bg-accent-hover focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {isLoading ? (
+              <>
+                <div className="w-5 h-5 border-2 border-bg border-t-transparent rounded-full animate-spin"></div>
+                <span>Logging in...</span>
+              </>
+            ) : (
+              <>
+                <Github className="w-5 h-5" />
+                <span>Log in with GitHub</span>
+              </>
+            )}
+          </button>
 
           {/* Back to home link */}
           <div className="mt-6 text-center">

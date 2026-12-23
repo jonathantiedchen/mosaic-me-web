@@ -49,7 +49,7 @@ Mosaic-Me is a modern, lean web application that converts images into LEGO mosai
 - Pillow + NumPy (image processing)
 - PostgreSQL (database - required for analytics)
 - JWT authentication (python-jose)
-- Passlib + bcrypt (password hashing)
+- GitHub OAuth (admin login)
 - SQLAlchemy (database ORM)
 - Asyncpg (async PostgreSQL driver)
 
@@ -130,21 +130,21 @@ createdb mosaicme
 
 # Run migrations in order
 cd backend
-psql -d mosaicme -f migrations/001_initial_schema.sql
-psql -d mosaicme -f migrations/002_admin_auth_analytics.sql
-psql -d mosaicme -f migrations/003_fix_visitor_count.sql
+for f in migrations/*.sql; do psql -d mosaicme -f "$f"; done
 ```
 
 ### 5. Create Admin User
 
-Create your first admin user:
+Admins log in with GitHub. Create a GitHub App at https://github.com/settings/apps
+with callback URL `http://localhost:5173/admin/login` and no permissions, set
+`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `GITHUB_CALLBACK_URL`, then allow your account:
 
 ```bash
 cd backend
 python scripts/create_admin.py
 ```
 
-Follow the prompts to enter email, password, and full name.
+It asks for an email address and a GitHub username.
 
 ## Running the Application
 
@@ -290,14 +290,17 @@ Health check endpoint.
 
 ### Admin Endpoints (Require Authentication)
 
-#### POST `/api/v1/auth/login`
-Admin login with email and password.
+#### GET `/api/v1/auth/github/start`
+Redirects the browser to GitHub to log in.
+
+#### POST `/api/v1/auth/github`
+Finishes the login with the values GitHub added to the callback URL.
 
 **Request:**
 ```json
 {
-  "email": "admin@example.com",
-  "password": "password"
+  "code": "code-from-github",
+  "state": "state-from-github"
 }
 ```
 
@@ -383,7 +386,7 @@ This provides better visual results than simple RGB distance.
 ### Security
 
 - **JWT Authentication**: Secure token-based authentication for admin features
-- **Password Hashing**: Bcrypt with automatic salt generation
+- **Admin Login**: GitHub OAuth, limited to linked GitHub accounts
 - **Anonymous Analytics**: SHA-256 hashing of visitor fingerprints with salt
 - **CORS Protection**: Configurable allowed origins
 - **Environment Variables**: Sensitive data stored in `.env` files (not in version control)

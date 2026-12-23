@@ -1,8 +1,7 @@
-"""Authentication service for password hashing and JWT token management."""
+"""Authentication service for JWT token management."""
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 import hashlib
 import secrets
 import logging
@@ -26,36 +25,6 @@ class AuthService:
 
         self.secret_key = secret_key
         self.algorithm = algorithm
-        self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-    def hash_password(self, password: str) -> str:
-        """
-        Hash a password using bcrypt.
-
-        Args:
-            password: Plain text password
-
-        Returns:
-            Hashed password
-        """
-        return self.pwd_context.hash(password)
-
-    def verify_password(self, plain_password: str, hashed_password: str) -> bool:
-        """
-        Verify a password against its hash.
-
-        Args:
-            plain_password: Plain text password to verify
-            hashed_password: Hashed password to compare against
-
-        Returns:
-            True if password matches, False otherwise
-        """
-        try:
-            return self.pwd_context.verify(plain_password, hashed_password)
-        except Exception as e:
-            logger.error(f"Error verifying password: {e}")
-            return False
 
     def create_access_token(
         self,
@@ -166,15 +135,3 @@ class AuthService:
             SHA256 hash of the token
         """
         return hashlib.sha256(token.encode()).hexdigest()
-
-    def generate_random_password(self, length: int = 16) -> str:
-        """
-        Generate a random secure password.
-
-        Args:
-            length: Length of the password (default: 16)
-
-        Returns:
-            Random password string
-        """
-        return secrets.token_urlsafe(length)
