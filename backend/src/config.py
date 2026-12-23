@@ -36,10 +36,11 @@ class Config:
     # Session
     SESSION_TTL = 24 * 60 * 60  # 24 hours in seconds
 
-    # Admin login with GitHub. The OAuth app's callback URL must be
-    # <site>/admin/login. Without both values nobody can log in.
+    # Admin login with GitHub. Without ID and secret nobody can log in.
     GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
     GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
+    # The site's /admin/login page; must be one of the GitHub App's callback URLs
+    GITHUB_CALLBACK_URL = os.getenv("GITHUB_CALLBACK_URL", "https://www.mosaic-me.app/admin/login")
 
     # Cloudflare Turnstile bot check on feedback, upload and share links.
     # Off while TURNSTILE_SECRET_KEY is unset (local development); set it

@@ -135,9 +135,9 @@ for f in migrations/*.sql; do psql -d mosaicme -f "$f"; done
 
 ### 5. Create Admin User
 
-Admins log in with GitHub. Create an OAuth app at https://github.com/settings/developers
-with callback URL `http://localhost:5173/admin/login`, put its ID and secret in
-`GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, then allow your account:
+Admins log in with GitHub. Create a GitHub App at https://github.com/settings/apps
+with callback URL `http://localhost:5173/admin/login` and no permissions, set
+`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `GITHUB_CALLBACK_URL`, then allow your account:
 
 ```bash
 cd backend

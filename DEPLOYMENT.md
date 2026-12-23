@@ -65,7 +65,7 @@ Preview deployments (one per branch/PR) take the place of a staging environment.
    | --- | --- |
    | `JWT_SECRET_KEY` | `openssl rand -hex 32` |
    | `ANALYTICS_SALT` | `openssl rand -hex 16` |
-   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | from the GitHub OAuth app (section 3), Production only |
+   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | from the GitHub App (section 3), Production only |
    | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` (optional) |
    | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` (optional) |
 
@@ -80,9 +80,14 @@ Preview deployments (one per branch/PR) take the place of a staging environment.
 
 Admins log in with GitHub; no passwords are stored.
 
-1. Create an OAuth app at https://github.com/settings/developers with callback URL
-   `https://www.mosaic-me.app/admin/login`, and set its ID and secret in Vercel.
-   An OAuth app has one callback URL, so preview deployments cannot log in.
+1. Production shares the GitHub App of the owner's personal website. Add
+   `https://www.mosaic-me.app/admin/login` to its callback URLs at
+   https://github.com/settings/apps, generate a client secret for this site only,
+   and set the app's client ID and that secret in Vercel. Keep the website's own
+   callback URL first in the list. Preview deployments cannot log in.
+   The app's tokens can write to the website's repository, so the backend revokes
+   each one as soon as it has read the user ID. Mosaic-Me needs no permissions
+   itself; an app of its own would work without code changes.
 2. Allow a GitHub account by running this against the Supabase database:
 
 ```bash
