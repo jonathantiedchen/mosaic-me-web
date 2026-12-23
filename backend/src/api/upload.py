@@ -12,6 +12,7 @@ from ..services.mosaic_generator import MosaicGenerator
 from ..services.color_matcher import ColorMatcher
 from ..services.export_service import ExportService
 from ..services.analytics import analytics_service
+from ..services.turnstile import require_turnstile
 from ..config import config
 from ..db.database import get_db
 from PIL import Image
@@ -48,7 +49,8 @@ async def upload_image(
     file: UploadFile = File(...),
     baseplateSize: int = Form(...),
     pieceType: Literal['round', 'square'] = Form(...),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    _bot_check: None = Depends(require_turnstile("upload")),
 ):
     """
     Upload an image and generate a mosaic.

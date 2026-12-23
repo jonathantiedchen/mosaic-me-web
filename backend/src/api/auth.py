@@ -1,18 +1,24 @@
 """Authentication API endpoints."""
 from datetime import timedelta
+from functools import lru_cache
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 import logging
+import math
+import secrets
 import uuid
 
 from ..config import config
 from ..db.database import get_db
 from ..db.models import Admin, RefreshToken, utcnow
+from ..services import login_throttle
 from ..services.auth import AuthService
+from ..services.request_info import client_ip
+from ..services.turnstile import require_turnstile
 
 logger = logging.getLogger(__name__)
 
@@ -55,12 +61,24 @@ class AdminResponse(BaseModel):
 
 # Authentication endpoints
 
+@lru_cache(maxsize=1)
+def _dummy_password_hash() -> str:
+    """A hash no password matches, checked when the email is unknown."""
+    return auth_service.hash_password(secrets.token_urlsafe(32))
+
+
 @router.post("/auth/login", response_model=TokenResponse)
-async def login(credentials: LoginRequest, db: AsyncSession = Depends(get_db)):
+async def login(
+    request: Request,
+    credentials: LoginRequest,
+    db: AsyncSession = Depends(get_db),
+    _bot_check: None = Depends(require_turnstile("login")),
+):
     """
     Authenticate admin user and return JWT tokens.
 
     Args:
+        request: HTTP request (for the client IP)
         credentials: Email and password
         db: Database session
 
@@ -68,30 +86,42 @@ async def login(credentials: LoginRequest, db: AsyncSession = Depends(get_db)):
         Access token and refresh token
 
     Raises:
-        HTTPException: If authentication fails
+        HTTPException: If authentication fails or there were too many failed attempts
     """
     try:
+        email = credentials.email.lower()
+        ip_hash = login_throttle.hash_ip(client_ip(request))
+
+        wait_seconds = await login_throttle.seconds_until_allowed(db, email, ip_hash)
+        if wait_seconds:
+            logger.warning(f"Login throttled for {email}: too many failed attempts")
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Too many failed login attempts. Try again in {math.ceil(wait_seconds / 60)} minutes.",
+                headers={"Retry-After": str(wait_seconds)},
+            )
+
         # Find admin by email
         result = await db.execute(
             select(Admin).where(Admin.email == credentials.email)
         )
         admin = result.scalar_one_or_none()
 
-        # Verify admin exists and is active
-        if not admin or not admin.is_active:
-            logger.warning(f"Login attempt for non-existent or inactive admin: {credentials.email}")
+        # Always run bcrypt, so the response time does not reveal whether the email exists
+        password_ok = auth_service.verify_password(
+            credentials.password,
+            admin.password_hash if admin else _dummy_password_hash(),
+        )
+
+        if not admin or not admin.is_active or not password_ok:
+            logger.warning(f"Failed login attempt for: {email}")
+            await login_throttle.record_failure(db, email, ip_hash)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password"
             )
 
-        # Verify password
-        if not auth_service.verify_password(credentials.password, admin.password_hash):
-            logger.warning(f"Failed login attempt for admin: {credentials.email}")
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid email or password"
-            )
+        await login_throttle.clear_failures(db, email)
 
         # Create tokens
         access_token = auth_service.create_access_token(

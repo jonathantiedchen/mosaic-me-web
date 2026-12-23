@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db.database import get_db
 from ..db.models import SharedMosaic, utcnow
 from ..services.mosaic_generator import MosaicGenerator
+from ..services.turnstile import require_turnstile
 from .export import build_grid
 from .upload import color_matchers
 
@@ -54,7 +55,11 @@ def _decode_cells(colors: List[str], cells: str, size: int) -> List[List[str]]:
 
 
 @router.post('/mosaics')
-async def save_mosaic(body: SaveMosaicRequest, db: AsyncSession = Depends(get_db)):
+async def save_mosaic(
+    body: SaveMosaicRequest,
+    db: AsyncSession = Depends(get_db),
+    _bot_check: None = Depends(require_turnstile("share")),
+):
     """Save the mosaic's colors and return the id for its share link."""
     # Validates size and every color against the palette
     build_grid(body.pieceType, body.grid)

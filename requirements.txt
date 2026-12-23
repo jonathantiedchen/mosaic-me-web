@@ -10,7 +10,7 @@ python-dotenv==1.0.0
 # Authentication and Security
 passlib[bcrypt]==1.7.4
 bcrypt==3.2.2  # Pin to version compatible with passlib 1.7.4
-python-jose[cryptography]==3.3.0
+python-jose[cryptography]==3.4.0  # 3.3.0 has CVE-2024-33663 and CVE-2024-33664
 email-validator==2.1.0
 
 # Database ORM and Migrations

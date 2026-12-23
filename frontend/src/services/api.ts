@@ -7,6 +7,7 @@ import type {
   MosaicConfig,
   MosaicData,
 } from '../types';
+import { turnstileHeaders } from './turnstile';
 import { generatePreviewFromGrid } from '../utils/canvasUtils';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -66,9 +67,15 @@ class ApiService {
         code: 'UNKNOWN_ERROR',
         message: 'An unknown error occurred',
       }));
-      // FastAPI wraps our error payload in "detail"; 422 validation errors use a list there
+      // FastAPI wraps our error payload in "detail" (a plain string for some errors,
+      // such as a failed bot check); 422 validation errors use a list there
       const detail = error.detail;
-      throw new Error((detail && !Array.isArray(detail) && detail.message) || error.message || 'Request failed');
+      throw new Error(
+        (typeof detail === 'string' && detail) ||
+        (detail && !Array.isArray(detail) && detail.message) ||
+        error.message ||
+        'Request failed'
+      );
     }
 
     return response.json();
@@ -87,6 +94,7 @@ class ApiService {
       '/upload',
       {
         method: 'POST',
+        headers: await turnstileHeaders('upload'),
         body: formData,
       }
     );
@@ -151,7 +159,7 @@ class ApiService {
   async createShareLink(mosaic: MosaicData): Promise<string> {
     const response = await this.request<ApiResponse<{ id: string }>>('/mosaics', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await turnstileHeaders('share')) },
       body: JSON.stringify({
         pieceType: mosaic.metadata.pieceType,
         grid: mosaic.grid.map(row => row.map(cell => cell.colorId)),

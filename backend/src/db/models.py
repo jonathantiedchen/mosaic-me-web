@@ -130,6 +130,17 @@ class AnalyticsEvent(Base):
         }
 
 
+class LoginAttempt(Base):
+    """A failed admin login, kept briefly to throttle password guessing."""
+
+    __tablename__ = "login_attempts"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    email = Column(String(255), nullable=False)
+    ip_hash = Column(String(64), nullable=False)
+    attempted_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class UserFeedback(Base):
     """User feedback model for thumbs up/down ratings and comments."""
 
