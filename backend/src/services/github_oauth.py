@@ -1,8 +1,8 @@
 """GitHub OAuth web flow, used only to find out who is logging in.
 
-The GitHub App is shared with another site and its tokens can write to that
-site's repository. So the token is used once, to read the user's id, then
-revoked at GitHub. It is never stored, logged or sent to the browser.
+The GitHub App needs no permissions. The token is used once, to read the
+user's id, then revoked at GitHub. It is never stored, logged or sent to the
+browser.
 """
 import base64
 import json
@@ -38,7 +38,7 @@ def authorize_url(state: str) -> str:
 
 
 def _revoke(token: str) -> None:
-    """Revoke this one token; the other site's logins are not affected."""
+    """Revoke this one token, which is not needed after the login."""
     credentials = f"{config.GITHUB_CLIENT_ID}:{config.GITHUB_CLIENT_SECRET}".encode()
     request = urllib.request.Request(
         REVOKE_URL.format(client_id=urllib.parse.quote(config.GITHUB_CLIENT_ID, safe="")),

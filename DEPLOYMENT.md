@@ -80,14 +80,10 @@ Preview deployments (one per branch/PR) take the place of a staging environment.
 
 Admins log in with GitHub; no passwords are stored.
 
-1. Production shares the GitHub App of the owner's personal website. Add
-   `https://www.mosaic-me.app/admin/login` to its callback URLs at
-   https://github.com/settings/apps, generate a client secret for this site only,
-   and set the app's client ID and that secret in Vercel. Keep the website's own
-   callback URL first in the list. Preview deployments cannot log in.
-   The app's tokens can write to the website's repository, so the backend revokes
-   each one as soon as it has read the user ID. Mosaic-Me needs no permissions
-   itself; an app of its own would work without code changes.
+1. Create a GitHub App at https://github.com/settings/apps with callback URL
+   `https://www.mosaic-me.app/admin/login`, no permissions and no webhook. Set
+   its client ID and a client secret in Vercel. It does not need to be installed
+   on any repository. Preview deployments cannot log in.
 2. Allow a GitHub account by running this against the Supabase database:
 
 ```bash
