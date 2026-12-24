@@ -125,7 +125,7 @@ export default function Mosaic3DView({ grid, pieceType, sceneKind }: Mosaic3DVie
 
   if (error) {
     return (
-      <div className="flex items-center justify-center text-text-secondary text-sm" style={{ height: '320px' }}>
+      <div className="well flex items-center justify-center text-center p-6 text-text-secondary text-callout" style={{ height: '320px' }}>
         {error}
       </div>
     );
@@ -134,32 +134,36 @@ export default function Mosaic3DView({ grid, pieceType, sceneKind }: Mosaic3DVie
   const sideCm = (grid.length * STUD_PITCH_CM).toFixed(1);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {views.map((view) => (
-            <button key={view} onClick={() => setViewRef.current(view)} className="btn-ghost">
-              {view.charAt(0).toUpperCase() + view.slice(1)}
+    <div>
+      <div className="relative">
+        <div
+          ref={containerRef}
+          className="well overflow-hidden cursor-grab active:cursor-grabbing"
+          style={{ height: 'min(70vh, 640px)', minHeight: '320px', touchAction: 'none' }}
+        />
+        <div className="absolute left-3 right-3 bottom-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div className="material rounded-[14px] p-[3px] flex items-center pointer-events-auto">
+            {views.map((view) => (
+              <button key={view} onClick={() => setViewRef.current(view)} className="btn">
+                {view.charAt(0).toUpperCase() + view.slice(1)}
+              </button>
+            ))}
+            <button onClick={() => setViewRef.current()} className="btn" aria-label="Reset view">
+              <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
             </button>
-          ))}
-          <button onClick={() => setViewRef.current()} className="btn-ghost" aria-label="Reset view">
-            <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
-          </button>
+          </div>
+          <div className="material rounded-[14px] p-[3px] pointer-events-auto">
+            <button onClick={() => snapshotRef.current()} className="btn" aria-label="Save image">
+              <Camera className="w-4 h-4" strokeWidth={1.75} />
+              <span className="hidden xs:inline">Save image</span>
+            </button>
+          </div>
         </div>
-        <button onClick={() => snapshotRef.current()} className="btn-ghost flex items-center gap-2">
-          <Camera className="w-4 h-4" strokeWidth={1.5} />
-          Save image
-        </button>
       </div>
-      <div
-        ref={containerRef}
-        className="border border-border overflow-hidden"
-        style={{ borderRadius: '2px', height: 'min(70vh, 640px)', minHeight: '320px', cursor: 'grab', touchAction: 'none' }}
-      />
-      <p className="font-sans text-text-muted" style={{ fontSize: '12px' }}>
+      <p className="text-caption text-text-muted mt-3">
         {sceneKind === 'studio'
-          ? 'Drag to rotate · scroll or pinch to zoom · right-drag to pan'
-          : `Shown at true scale: ${sideCm} × ${sideCm} cm · drag to look around`}
+          ? 'Drag to rotate, scroll or pinch to zoom, right-drag to pan'
+          : `True scale: ${sideCm} × ${sideCm} cm. Drag to look around`}
       </p>
     </div>
   );

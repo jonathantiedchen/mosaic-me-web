@@ -1,6 +1,8 @@
 import { ReactNode, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { SiteFooter } from './SiteFooter';
+import { SiteHeader } from './SiteHeader';
 
 interface LegalLayoutProps {
   title: string;
@@ -16,20 +18,15 @@ export function LegalLayout({ title, children }: LegalLayoutProps) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <nav style={{ borderBottom: '1px solid #2e2a26', height: '52px' }}
-           className="flex items-center justify-between px-4 sm:px-7 flex-shrink-0">
-        <Link to="/" className="font-serif text-text-primary" style={{ fontSize: '17px' }}>
-          Mosaic Me
+      <SiteHeader linkHome>
+        <Link to="/" className="link-quiet">
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+          Back to the app
         </Link>
-        <Link to="/" className="text-text-muted hover:text-text-primary transition-colors" style={{ fontSize: '12px' }}>
-          ← Back to the app
-        </Link>
-      </nav>
+      </SiteHeader>
 
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-10 sm:py-14">
-        <h1 className="font-serif text-text-primary mb-8" style={{ fontSize: '36px', lineHeight: 1.15 }}>
-          {title}
-        </h1>
+      <main className="flex-1 max-w-[44rem] mx-auto w-full px-4 sm:px-6 pt-10 sm:pt-16 pb-24">
+        <h1 className="text-title mb-6">{title}</h1>
         <div className="legal-prose">{children}</div>
       </main>
 

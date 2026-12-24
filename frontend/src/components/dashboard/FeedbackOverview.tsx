@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FeedbackStats, RecentFeedbackItem } from '../../services/feedback';
 import { FeedbackList } from './FeedbackList';
+import { MetricsCard } from './MetricsCard';
 
 type Filter = 'all' | 'thumbs_up' | 'thumbs_down' | 'comments';
 
@@ -35,62 +36,37 @@ export function FeedbackOverview({ stats, feedback, days, limit }: FeedbackOverv
   );
 
   return (
-    <div className="space-y-6">
-      {/* Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <div className="panel p-5">
-          <p className="chip-label">Satisfaction</p>
-          <p className="font-serif text-text-primary mt-1" style={{ fontSize: '36px', lineHeight: 1.1 }}>
-            {total > 0 ? `${stats?.satisfaction_rate}%` : '—'}
-          </p>
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:gap-4">
+        <div className="panel p-4 sm:p-5 col-span-2 md:col-span-1">
+          <p className="label">Satisfaction</p>
+          <p className="text-title mt-1.5">{total > 0 ? `${stats?.satisfaction_rate}%` : '—'}</p>
           <div
-            className="mt-4 h-2 w-full rounded-sm overflow-hidden flex bg-border"
+            className="mt-3 mb-2 h-1.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-well"
             role="img"
             aria-label={`${up} thumbs up, ${down} thumbs down`}
           >
             {total > 0 && (
               <>
-                <div className="bg-green-500/70" style={{ width: `${upShare}%` }} />
-                <div className="bg-red-500/60" style={{ width: `${100 - upShare}%` }} />
+                <div className="bg-green-500/80" style={{ width: `${upShare}%` }} />
+                <div className="bg-red-400/80" style={{ width: `${100 - upShare}%` }} />
               </>
             )}
           </div>
-          <p className="text-xs text-text-muted mt-2">
+          <p className="text-caption text-text-muted">
             {total > 0
-              ? `${up} up · ${down} down · last ${days} days`
+              ? `${up} up, ${down} down in the last ${days} days`
               : `No ratings in the last ${days} days`}
           </p>
         </div>
-        <div className="panel p-5">
-          <p className="chip-label">Responses</p>
-          <p className="font-serif text-text-primary mt-1" style={{ fontSize: '36px', lineHeight: 1.1 }}>
-            {total.toLocaleString()}
-          </p>
-          <p className="text-xs text-text-muted mt-2">Last {days} days</p>
-        </div>
-        <div className="panel p-5">
-          <p className="chip-label">Suggestions</p>
-          <p className="font-serif text-text-primary mt-1" style={{ fontSize: '36px', lineHeight: 1.1 }}>
-            {(stats?.with_comment ?? 0).toLocaleString()}
-          </p>
-          <p className="text-xs text-text-muted mt-2">Ratings with a written comment</p>
-        </div>
+        <MetricsCard title="Responses" value={total} description={`Last ${days} days`} />
+        <MetricsCard title="Suggestions" value={stats?.with_comment ?? 0} description="Ratings with a written comment" />
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter feedback">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Filter feedback">
         {filters.map(({ id, label, count }) => (
-          <button
-            key={id}
-            onClick={() => setFilter(id)}
-            aria-pressed={filter === id}
-            className={`border rounded-sm px-3 py-1.5 text-sm transition-colors ${
-              filter === id
-                ? 'border-accent text-text-primary'
-                : 'border-border text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            {label} <span className="text-text-muted">{count}</span>
+          <button key={id} onClick={() => setFilter(id)} aria-pressed={filter === id} className="choice">
+            {label} <span className="text-text-muted font-normal tabular-nums">{count}</span>
           </button>
         ))}
       </div>
@@ -101,7 +77,7 @@ export function FeedbackOverview({ stats, feedback, days, limit }: FeedbackOverv
       />
 
       {feedback.length >= limit && (
-        <p className="text-xs text-text-muted">
+        <p className="text-caption text-text-muted">
           Showing the latest {limit} responses; the counts above cover the whole period.
         </p>
       )}

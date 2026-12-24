@@ -56,53 +56,48 @@ export function SaveCard() {
   };
 
   return (
-    <div className="panel p-4 space-y-3">
-      <p className="chip-label">Save</p>
-
+    <div className="p-5 space-y-3">
       {isSavedLocally ? (
-        <p role="status" className="flex items-start gap-2 font-sans text-text-subtle" style={{ fontSize: '13px', lineHeight: 1.5 }}>
-          <Check className="w-4 h-4 flex-shrink-0 mt-0.5 text-accent" strokeWidth={1.5} />
+        <p role="status" className="flex items-start gap-2.5 text-callout text-text-subtle">
+          <Check className="pop w-4 h-4 flex-shrink-0 mt-0.5 text-accent" strokeWidth={2} />
           Saved in this browser. Your edits are saved automatically.
         </p>
       ) : (
-        <button onClick={handleSave} disabled={isSaving} className="btn-ghost w-full flex items-center justify-center gap-2">
-          <Bookmark className="w-4 h-4" strokeWidth={1.5} />
+        <button onClick={handleSave} disabled={isSaving} className="btn-secondary w-full">
+          <Bookmark className="w-4 h-4" strokeWidth={1.75} />
           {isSaving ? 'Saving…' : 'Save in this browser'}
         </button>
       )}
-      {saveError && <p role="alert" className="text-error-light" style={{ fontSize: '12px' }}>{saveError}</p>}
+      {saveError && <p role="alert" className="text-error-light text-caption">{saveError}</p>}
 
       {link && linkIsCurrent ? (
-        <div className="space-y-2">
-          <div className="flex gap-2">
-            <input
-              readOnly
-              value={link.url}
-              aria-label="Share link"
-              onFocus={e => e.target.select()}
-              className="flex-1 min-w-0 font-sans bg-surface text-text-primary border border-border"
-              style={{ borderRadius: '2px', fontSize: '12px', padding: '8px 10px', outline: 'none' }}
-            />
-            <button onClick={handleCopy} className="btn-ghost flex items-center gap-1.5" style={{ padding: '8px 10px' }}>
-              {copied ? <Check className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
+        <div className="flex gap-2">
+          <input
+            readOnly
+            value={link.url}
+            aria-label="Share link"
+            onFocus={e => e.target.select()}
+            className="field flex-1 min-w-0 !text-caption"
+          />
+          <button onClick={handleCopy} className="btn-secondary flex-shrink-0">
+            {copied ? <Check className="pop w-4 h-4 text-accent" strokeWidth={2} /> : <Copy className="w-4 h-4" strokeWidth={1.75} />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
         </div>
       ) : (
-        <button onClick={handleLink} disabled={isLinking} className="btn-ghost w-full flex items-center justify-center gap-2">
-          <Link2 className="w-4 h-4" strokeWidth={1.5} />
+        <button onClick={handleLink} disabled={isLinking} className="btn-secondary w-full">
+          <Link2 className="w-4 h-4" strokeWidth={1.75} />
           {isLinking ? 'Creating link…' : link ? 'Get an updated link' : 'Get a share link'}
         </button>
       )}
       {link && !linkIsCurrent && (
-        <p className="font-sans text-text-muted" style={{ fontSize: '12px' }}>
+        <p className="text-caption text-text-subtle">
           You changed the mosaic since your last link, which still shows the old version.
         </p>
       )}
-      {linkError && <p role="alert" className="text-error-light" style={{ fontSize: '12px' }}>{linkError}</p>}
+      {linkError && <p role="alert" className="text-error-light text-caption">{linkError}</p>}
 
-      <p className="font-sans text-text-muted" style={{ fontSize: '12px', lineHeight: 1.6 }}>
+      <p className="text-caption text-text-muted">
         Links open the mosaic on any device and show it as it is now. They store only the brick
         colors, not your photo, and expire after a year without being opened.
       </p>

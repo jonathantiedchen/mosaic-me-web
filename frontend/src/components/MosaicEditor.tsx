@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useMosaicEditor } from '../hooks/useMosaicEditor';
 import { EditorToolbar } from './editor/EditorToolbar';
 import { EditableGrid } from './editor/EditableGrid';
@@ -162,19 +161,24 @@ export function MosaicEditor({ grid, shoppingList, pieceType, onSave, onCancel }
 
   if (!editor.editedGrid || availableColors.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-text-secondary">
-        Loading editor...
+      <div className="flex items-center justify-center gap-2.5 h-full text-callout text-text-secondary" role="status">
+        <span className="spinner" aria-hidden /> Loading editor…
       </div>
     );
   }
 
+  const selected = editor.selectedCells.size;
+
   return (
     <div className="flex flex-col h-full">
-      {/* Toolbar */}
       <EditorToolbar
         currentTool={editor.currentTool}
         canUndo={editor.canUndo}
         canRedo={editor.canRedo}
+        hasSelection={selected > 0}
+        zoom={zoom}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
         onToolChange={editor.setCurrentTool}
         onUndo={editor.undo}
         onRedo={editor.redo}
@@ -184,66 +188,37 @@ export function MosaicEditor({ grid, shoppingList, pieceType, onSave, onCancel }
         onCancel={handleCancel}
       />
 
-      {/* Main editing area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Zoom controls */}
-        <div className="px-3 sm:px-4 lg:px-6 py-2 sm:py-3 border-b border-border flex flex-col xs:flex-row items-stretch xs:items-center gap-2 xs:gap-3">
-          <div className="flex items-center gap-2 xs:gap-3 justify-center xs:justify-start">
-            <button
-              onClick={handleZoomOut}
-              disabled={zoom <= 0.5}
-              className="p-2 rounded-sm bg-surface hover:border-accent border border-border disabled:opacity-30 disabled:cursor-not-allowed transition-all touch-manipulation"
-              aria-label="Zoom out"
-            >
-              <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-subtle" />
-            </button>
-            <span className="text-[10px] xs:text-xs font-bold text-text-primary min-w-[50px] xs:min-w-[60px] text-center px-2 xs:px-3 py-1.5 bg-surface rounded-sm border border-border">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              onClick={handleZoomIn}
-              disabled={zoom >= 3}
-              className="p-2 rounded-sm bg-surface hover:border-accent border border-border disabled:opacity-30 disabled:cursor-not-allowed transition-all touch-manipulation"
-              aria-label="Zoom in"
-            >
-              <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-subtle" />
-            </button>
-          </div>
-          {editor.selectedCells.size > 0 && (
-            <div className="text-[10px] xs:text-xs sm:text-sm text-text-secondary text-center xs:text-left xs:ml-2">
-              {editor.selectedCells.size} pixel{editor.selectedCells.size !== 1 ? 's' : ''} selected - tap a color to apply
-            </div>
-          )}
+      {/* The mosaic, recessed between the controls */}
+      <div className="flex-1 min-h-0 overflow-auto overscroll-contain bg-well p-3 sm:p-4">
+        <div className="w-max mx-auto">
+          <EditableGrid
+            grid={editor.editedGrid}
+            selectedCells={editor.selectedCells}
+            currentTool={editor.currentTool}
+            zoom={zoom}
+            onCellMouseDown={handleCellMouseDown}
+            onCellMouseEnter={handleCellMouseEnter}
+            onCellClick={handleCellClick}
+            onMouseUp={editor.stopPainting}
+            onMouseLeave={editor.stopPainting}
+          />
         </div>
+      </div>
 
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Color palette - horizontal strip above grid */}
-          <div className="border-b border-border bg-surface">
-            <ColorPalette
-              colors={availableColors}
-              selectedColor={editor.selectedColor}
-              onColorSelect={handleColorSelect}
-            />
-          </div>
-
-          {/* Grid area */}
-          <div className="flex-1 overflow-auto p-2">
-            <div className="flex items-start justify-center min-h-full">
-              <EditableGrid
-                grid={editor.editedGrid}
-                selectedCells={editor.selectedCells}
-                currentTool={editor.currentTool}
-                zoom={zoom}
-                onCellMouseDown={handleCellMouseDown}
-                onCellMouseEnter={handleCellMouseEnter}
-                onCellClick={handleCellClick}
-                onMouseUp={editor.stopPainting}
-                onMouseLeave={editor.stopPainting}
-              />
-            </div>
-          </div>
-        </div>
-
+      {/* Always there, so selecting studs never moves the grid */}
+      <div className="flex-shrink-0 pt-3">
+        <p className="px-4 text-caption text-text-secondary truncate" aria-live="polite">
+          {selected > 0
+            ? `${selected.toLocaleString()} stud${selected === 1 ? '' : 's'} selected. Pick a color to repaint.`
+            : editor.currentTool === 'brush'
+              ? 'Drag over studs, then pick a color.'
+              : 'Click an area of one color, then pick a new color.'}
+        </p>
+        <ColorPalette
+          colors={availableColors}
+          selectedColor={editor.selectedColor}
+          onColorSelect={handleColorSelect}
+        />
       </div>
     </div>
   );

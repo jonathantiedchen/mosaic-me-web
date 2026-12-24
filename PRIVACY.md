@@ -45,7 +45,7 @@ hex characters of a visitor ID, never IP addresses.
 
 - **Vercel Inc. (USA)** hosts the site and runs the API in `fra1` (Frankfurt). It needs a data processing agreement, and transfers rely on the EU-US Data Privacy Framework and the SCCs.
 - **Supabase Inc.** runs the PostgreSQL database. It also needs a data processing agreement. Use an EU region.
-- **Fonts** are bundled with Fontsource (`@fontsource-variable/dm-sans`, `@fontsource/dm-serif-display`) and served from our own domain. No Google Fonts requests are made.
+- **The font** is bundled with Fontsource (`@fontsource-variable/rubik`) and served from our own domain. No Google Fonts requests are made.
 - **Cloudflare, Inc. (USA)** provides Turnstile, the only third-party script. `frontend/src/services/turnstile.ts` loads it only when the visitor submits an upload, a share link request or feedback, and only when `VITE_TURNSTILE_SITE_KEY` is set. Turnstile reads browser and device signals inside Cloudflare's iframe; we treat this as strictly necessary for securing a request the visitor made, so no consent banner. Cloudflare's customer DPA covers it; transfers rely on the EU-US Data Privacy Framework and the SCCs.
 - **GitHub, Inc. (USA)** confirms who is logging in to the admin area (`backend/src/services/github_oauth.py`). The login token is used only to read the user ID, then revoked. Visitors never reach it.
 - **No analytics services or embeds.** External sites (LEGO, BrickLink, GitHub, Unsplash) are plain links.

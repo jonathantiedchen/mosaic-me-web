@@ -29,13 +29,12 @@ export default function MosaicVisualizer({ grid, pieceType }: MosaicVisualizerPr
     : undefined;
   const active3d = selection.type === '3d' ? selection.kind : activePhoto ? undefined : 'studio';
 
-  const chip = (selected: boolean) => `btn-ghost${selected ? ' border-accent text-text-primary' : ''}`;
-
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Photo scenes">
-          <span className="chip-label" style={{ width: '44px' }}>Photo</span>
+      {/* One scrolling row on phones; labels keep photos and 3D apart */}
+      <div className="flex items-center gap-x-4 gap-y-1 overflow-x-auto -mx-4 px-4 py-0.5 sm:mx-0 sm:px-0 sm:flex-wrap" style={{ scrollbarWidth: 'none' }}>
+        <div className="flex items-center gap-1" role="group" aria-label="Photo scenes">
+          <span className="label w-11 flex-shrink-0">Photo</span>
           {PHOTO_SCENES.map((scene) => {
             const fits = fitsScene(scene, grid.length);
             return (
@@ -45,21 +44,21 @@ export default function MosaicVisualizer({ grid, pieceType }: MosaicVisualizerPr
                 disabled={!fits}
                 title={fits ? undefined : 'This mosaic is too large for this scene'}
                 aria-pressed={activePhoto?.id === scene.id}
-                className={chip(activePhoto?.id === scene.id)}
+                className="choice"
               >
                 {scene.label}
               </button>
             );
           })}
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="3D scenes">
-          <span className="chip-label" style={{ width: '44px' }}>3D</span>
+        <div className="flex items-center gap-1" role="group" aria-label="3D scenes">
+          <span className="label w-11 flex-shrink-0">3D</span>
           {SCENES_3D.map(({ kind, label }) => (
             <button
               key={kind}
               onClick={() => setSelection({ type: '3d', kind })}
               aria-pressed={active3d === kind}
-              className={chip(active3d === kind)}
+              className="choice"
             >
               {label}
             </button>

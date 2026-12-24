@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { ThumbsUp, ThumbsDown, X, Check, MessageSquare } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ThumbsUp, ThumbsDown, Check, MessageSquare } from 'lucide-react';
 import { feedbackService, FEEDBACK_COMMENT_MAX_LENGTH, type FeedbackType } from '../services/feedback';
+import { Sheet } from './ui/Sheet';
 
 interface FeedbackFormProps {
   /** Ties the feedback to a generated mosaic; omit for general feedback */
   sessionId?: string;
-  title: string;
+  title?: string;
   onSubmitted?: () => void;
 }
 
@@ -34,65 +35,57 @@ export function FeedbackForm({ sessionId, title, onSubmitted }: FeedbackFormProp
 
   if (isSubmitted) {
     return (
-      <div role="status" className="flex flex-col items-center gap-3" style={{ padding: '16px 0' }}>
-        <div className="border border-border" style={{ borderRadius: '2px', padding: '10px' }}>
-          <Check className="w-5 h-5 text-accent" strokeWidth={1.5} />
-        </div>
-        <p className="font-sans text-text-subtle" style={{ fontSize: '13px' }}>Thanks for your feedback!</p>
+      <div role="status" className="flex flex-col items-center gap-3 py-6">
+        <span className="pop w-11 h-11 rounded-full bg-accent text-bg flex items-center justify-center">
+          <Check className="w-5 h-5" strokeWidth={2.25} />
+        </span>
+        <p className="text-text-subtle">Thanks for your feedback!</p>
       </div>
     );
   }
 
+  const commentId = `feedback-comment-${sessionId ?? 'general'}`;
+
   return (
-    <div className="space-y-3">
-      <p className="chip-label" style={{ marginBottom: 0 }}>{title}</p>
+    <div className="space-y-4">
+      {title && <h2 className="text-headline font-semibold">{title}</h2>}
 
       <div className="flex gap-2" role="group" aria-label="Rating">
         <RatingButton
           label="Thumbs up"
           selected={rating === 'thumbs_up'}
           onClick={() => setRating('thumbs_up')}
-          icon={<ThumbsUp className="w-4 h-4" strokeWidth={1.5} />}
+          icon={<ThumbsUp className="w-5 h-5" strokeWidth={1.75} />}
         />
         <RatingButton
           label="Thumbs down"
           selected={rating === 'thumbs_down'}
           onClick={() => setRating('thumbs_down')}
-          icon={<ThumbsDown className="w-4 h-4" strokeWidth={1.5} />}
+          icon={<ThumbsDown className="w-5 h-5" strokeWidth={1.75} />}
         />
       </div>
 
       <div>
-        <label htmlFor={`feedback-comment-${sessionId ?? 'general'}`} className="chip-label block" style={{ marginBottom: '6px' }}>
-          Suggestions or feedback (optional)
-        </label>
+        <div className="flex items-baseline justify-between gap-3 mb-2">
+          <label htmlFor={commentId} className="label">Suggestions (optional)</label>
+          {comment.length > 0 && (
+            <span className="text-micro text-text-muted tabular-nums">{comment.length}/{FEEDBACK_COMMENT_MAX_LENGTH}</span>
+          )}
+        </div>
         <textarea
-          id={`feedback-comment-${sessionId ?? 'general'}`}
+          id={commentId}
           value={comment}
           onChange={e => setComment(e.target.value.slice(0, FEEDBACK_COMMENT_MAX_LENGTH))}
           placeholder={rating === 'thumbs_down' ? 'What went wrong, or what should we change?' : 'What do you like, or what would make it better?'}
-          rows={4}
+          rows={3}
           maxLength={FEEDBACK_COMMENT_MAX_LENGTH}
-          className="font-sans bg-surface text-text-primary border border-border focus:border-accent"
-          style={{
-            width: '100%',
-            borderRadius: '2px',
-            fontSize: '13px',
-            padding: '10px 12px',
-            resize: 'vertical',
-            outline: 'none',
-          }}
+          className="field block resize-y"
         />
-        <p className="font-sans text-text-muted text-right" style={{ fontSize: '11px', marginTop: '2px' }}>
-          {comment.length}/{FEEDBACK_COMMENT_MAX_LENGTH}
-        </p>
       </div>
 
-      {error && (
-        <p role="alert" className="text-error-light" style={{ fontSize: '12px' }}>{error}</p>
-      )}
+      {error && <p role="alert" className="text-error-light text-caption">{error}</p>}
 
-      <button onClick={handleSubmit} disabled={!rating || isSubmitting} className="btn-generate">
+      <button onClick={handleSubmit} disabled={!rating || isSubmitting} className="btn-tinted w-full">
         {isSubmitting ? 'Sending…' : rating ? 'Send feedback' : 'Pick thumbs up or down'}
       </button>
     </div>
@@ -111,65 +104,29 @@ function RatingButton({ label, selected, onClick, icon }: {
       onClick={onClick}
       aria-pressed={selected}
       aria-label={label}
-      className={`flex-1 border bg-surface flex items-center justify-center transition-colors hover:border-accent ${
-        selected ? 'border-accent text-accent' : 'border-border text-text-secondary'
-      }`}
-      style={{ borderRadius: 2, padding: 10 }}
+      className={`${selected ? 'btn bg-accent text-bg' : 'btn-secondary'} flex-1`}
+      style={{ minHeight: 48 }}
     >
       {icon}
     </button>
   );
 }
 
-/** Nav button that opens the feedback form in a dialog, available on every page */
+/** Header button that opens the feedback form, available on every page */
 export function FeedbackButton() {
   const [isOpen, setIsOpen] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setIsOpen(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen]);
-
   return (
     <>
-      <button
-        onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 text-text-muted hover:text-text-primary transition-colors"
-        style={{ fontSize: '12px' }}
-      >
-        <MessageSquare className="w-4 h-4" strokeWidth={1.5} />
+      <button onClick={() => setIsOpen(true)} className="link-quiet">
+        <MessageSquare className="w-4 h-4" strokeWidth={1.75} />
         Feedback
       </button>
 
       {isOpen && (
-        <div
-          onClick={() => setIsOpen(false)}
-          style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgba(0,0,0,0.6)' }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Send feedback"
-            onClick={e => e.stopPropagation()}
-            className="panel relative"
-            style={{ maxWidth: '420px', width: '100%', padding: '24px' }}
-          >
-            <button
-              onClick={() => setIsOpen(false)}
-              aria-label="Close"
-              className="absolute text-text-muted hover:text-text-primary"
-              style={{ top: '18px', right: '18px', padding: '2px' }}
-            >
-              <X className="w-4 h-4" strokeWidth={1.5} />
-            </button>
-            <FeedbackForm
-              title="What do you think of Mosaic Me?"
-              onSubmitted={() => setTimeout(() => setIsOpen(false), 2000)}
-            />
-          </div>
-        </div>
+        <Sheet label="Send feedback" title="What do you think?" onClosed={() => setIsOpen(false)}>
+          {(close) => <FeedbackForm onSubmitted={() => setTimeout(close, 2000)} />}
+        </Sheet>
       )}
     </>
   );

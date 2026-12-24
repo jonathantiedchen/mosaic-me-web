@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Lock, AlertCircle, Github } from 'lucide-react';
+import { SiteHeader } from '../components/SiteHeader';
+import { AlertCircle, ArrowLeft, Github } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -52,64 +53,36 @@ export function LoginPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bg">
-      <div className="w-full max-w-md px-4">
-        <div className="panel p-8">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 bg-surface border border-border rounded-sm flex items-center justify-center">
-                <Lock className="w-8 h-8 text-accent" />
-              </div>
-            </div>
-            <h1 className="text-3xl font-bold text-text-primary mb-2">
-              Admin Login
-            </h1>
-            <p className="text-text-secondary">
-              Access the Mosaic-Me analytics dashboard
-            </p>
-          </div>
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader linkHome>
+        <Link to="/" className="link-quiet">
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+          Back to the app
+        </Link>
+      </SiteHeader>
 
-          {/* Error message */}
+      <main className="flex-1 flex items-center justify-center px-4 pb-24">
+        <div className="w-full max-w-sm">
+          <h1 className="text-title">Admin login</h1>
+          <p className="text-text-secondary mt-3 mb-8">See how Mosaic Me is used and what people say about it.</p>
+
           {error && (
-            <div role="alert" className="mb-6 border border-error/50 bg-error/10 p-4 flex items-start gap-3 rounded-sm">
-              <AlertCircle className="w-5 h-5 text-error-light flex-shrink-0 mt-0.5" />
+            <div role="alert" className="mb-5 rounded-control bg-error/20 p-4 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-error-light flex-shrink-0 mt-0.5" strokeWidth={1.75} />
               <div>
-                <h3 className="text-sm font-semibold text-error-light">Login Failed</h3>
-                <p className="text-sm text-error-light/80 mt-1">{error}</p>
+                <h2 className="text-callout font-semibold">Login failed</h2>
+                <p className="text-callout text-text-subtle">{error}</p>
               </div>
             </div>
           )}
 
-          <button
-            onClick={handleLogin}
-            disabled={isLoading}
-            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-accent text-bg font-semibold rounded-sm hover:bg-accent-hover focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isLoading ? (
-              <>
-                <div className="w-5 h-5 border-2 border-bg border-t-transparent rounded-full animate-spin"></div>
-                <span>Logging in...</span>
-              </>
-            ) : (
-              <>
-                <Github className="w-5 h-5" />
-                <span>Log in with GitHub</span>
-              </>
-            )}
+          <button onClick={handleLogin} disabled={isLoading} className="btn-primary w-full">
+            {isLoading
+              ? <><span className="spinner" aria-hidden />Logging in…</>
+              : <><Github className="w-5 h-5" strokeWidth={1.75} />Log in with GitHub</>}
           </button>
-
-          {/* Back to home link */}
-          <div className="mt-6 text-center">
-            <button
-              onClick={() => navigate('/')}
-              className="text-sm text-text-secondary hover:text-text-subtle transition-colors"
-            >
-              ← Back to Mosaic Generator
-            </button>
-          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

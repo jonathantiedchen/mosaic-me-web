@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { X } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
 import { useMosaic } from '../hooks/useMosaic';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -16,7 +16,7 @@ const SAMPLE_EXAMPLES = [
 ];
 
 export function ImageUpload() {
-  const { uploadedFile, setUploadedFile, clearMosaic } = useMosaic();
+  const { uploadedFile, setUploadedFile, clearMosaic, mosaicData } = useMosaic();
   const previewUrl = useMemo(
     () => (uploadedFile ? URL.createObjectURL(uploadedFile) : null),
     [uploadedFile]
@@ -59,81 +59,60 @@ export function ImageUpload() {
 
   if (uploadedFile) {
     return (
-      <div className="panel flex items-center gap-4 px-4 py-3">
+      <div className="flex items-center gap-4">
         {previewUrl && (
-          <img
-            src={previewUrl}
-            alt="Preview"
-            className="flex-shrink-0"
-            style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '2px' }}
-          />
+          <img src={previewUrl} alt="Your photo" className="flex-shrink-0 w-16 h-16 object-cover rounded-control" />
         )}
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">
+          <p className="text-callout font-medium text-text-primary truncate" title={uploadedFile.name}>
             {uploadedFile.name}
           </p>
-          <p className="text-text-muted" style={{ fontSize: '12px', marginTop: '2px' }}>
+          <p className="text-caption text-text-muted">
             {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB
           </p>
         </div>
-        <button
-          onClick={handleClear}
-          className="flex-shrink-0 text-text-muted hover:text-error-light transition-colors"
-          style={{ padding: '4px' }}
-          aria-label="Remove image"
-        >
-          <X className="w-4 h-4" strokeWidth={1.5} />
-        </button>
+        {/* With a mosaic on screen, "Start over" does this and asks first */}
+        {!mosaicData && (
+          <button onClick={handleClear} className="btn-icon flex-shrink-0 !bg-transparent" aria-label="Remove photo">
+            <X className="w-5 h-5" strokeWidth={1.75} />
+          </button>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div
         {...getRootProps()}
         className={`upload-zone${isDragActive ? ' drag-active' : ''}${hasErrors ? ' has-error' : ''}`}
       >
         <input {...getInputProps()} />
-        <div style={{
-          width: '36px',
-          height: '36px',
-          border: '1.5px solid #3a3530',
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          margin: '0 auto 12px',
-          color: '#968e87',
-        }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-          </svg>
-        </div>
-        <p className="font-sans" style={{ fontSize: '15px', fontWeight: 500, marginBottom: '6px', color: '#e3ddd5' }}>
-          {isDragActive ? 'Drop it here' : 'Drop a photo, or click to browse'}
+        <ImagePlus className="w-8 h-8 mx-auto mb-3 text-accent" strokeWidth={1.5} aria-hidden />
+        <p className="text-headline font-semibold text-text-primary">
+          {isDragActive ? 'Drop it here' : (
+            <>
+              <span className="[@media(pointer:coarse)]:hidden">Drop a photo, or click to browse</span>
+              <span className="hidden [@media(pointer:coarse)]:inline">Choose a photo</span>
+            </>
+          )}
         </p>
-        <p className="font-sans text-text-muted" style={{ fontSize: '12px' }}>
-          JPG, PNG, WEBP — up to 10 MB
-        </p>
-        {hasErrors && (
-          <p className="text-error-light" style={{ fontSize: '12px', marginTop: '10px' }}>{errorMessage}</p>
-        )}
+        <p className="text-caption text-text-muted mt-1">JPG, PNG or WebP, up to 10 MB</p>
+        {hasErrors && <p role="alert" className="text-error-light text-callout mt-3">{errorMessage}</p>}
       </div>
 
       {/* Examples: one click loads the photo so people can try the app without their own */}
-      <div className="flex items-center justify-center gap-3 flex-wrap">
-        <span className="font-sans text-text-muted" style={{ fontSize: '13px' }}>No photo handy? Try an example</span>
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="text-callout text-text-secondary">No photo handy? Try an example</span>
         {SAMPLE_EXAMPLES.map((example) => (
           <button
             key={example.name}
             type="button"
             onClick={() => loadExample(example.raw, example.name)}
-            className="border border-border hover:border-accent transition-colors"
-            style={{ padding: '2px', borderRadius: '2px' }}
+            className="pressable rounded-control hover:opacity-85"
             title={`Use ${example.name}`}
           >
-            <img src={example.raw} alt={`Use ${example.name}`} style={{ width: '36px', height: '36px', objectFit: 'cover', display: 'block' }} />
+            <img src={example.raw} alt={`Use ${example.name}`} className="w-11 h-11 object-cover block rounded-control" />
           </button>
         ))}
       </div>

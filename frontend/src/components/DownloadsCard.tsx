@@ -10,33 +10,30 @@ export function DownloadsCard() {
   if (!mosaicData) return null;
 
   return (
-    <div className="panel p-4 space-y-3">
-      <div>
-        <p className="chip-label">Downloads</p>
-        <p className="font-sans text-text-secondary" style={{ fontSize: '12px', lineHeight: 1.6, marginTop: '4px' }}>
-          Mosaic image, building instructions, Pick-a-Brick CSV, BrickLink wanted list and shopping list.
-        </p>
-      </div>
+    <div className="p-5 space-y-3">
       <button
         onClick={() => exportFile(mosaicData, 'all-zip', `mosaic-${mosaicData.metadata.baseplateSize}x${mosaicData.metadata.baseplateSize}.zip`)}
         disabled={isExporting}
-        className="btn-generate"
+        className="btn-primary w-full"
       >
-        <Download className="w-4 h-4" strokeWidth={1.5} />
-        {isExporting ? 'Preparing…' : 'Download everything (.zip)'}
+        {isExporting ? <span className="spinner" aria-hidden /> : <Download className="w-4 h-4" strokeWidth={2} />}
+        {isExporting ? 'Preparing…' : 'Download everything'}
       </button>
       {exportError && <ExportError message={exportError} onDismiss={clearExportError} />}
+      <p className="text-caption text-text-muted">
+        A .zip with the mosaic image, building instructions, Pick-a-Brick CSV, BrickLink wanted list and shopping list.
+      </p>
     </div>
   );
 }
 
 export function ExportError({ message, onDismiss }: { message: string; onDismiss: () => void }) {
   return (
-    <div role="alert" className="flex items-start gap-2 text-error-light" style={{ fontSize: '12px' }}>
-      <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-px" strokeWidth={1.5} />
+    <div role="alert" className="flex items-start gap-2.5 rounded-control bg-error/20 p-3 text-caption text-text-subtle">
+      <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-error-light" strokeWidth={1.75} />
       <span className="flex-1">{message}</span>
-      <button onClick={onDismiss} aria-label="Dismiss" className="text-text-muted hover:text-text-primary">
-        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+      <button onClick={onDismiss} aria-label="Dismiss" className="pressable p-2 -m-2 text-text-muted hover:text-text-primary">
+        <X className="w-4 h-4" strokeWidth={1.75} />
       </button>
     </div>
   );

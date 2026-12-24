@@ -48,9 +48,8 @@ const GridCell = memo(({
       data-row={row}
       data-col={col}
       className={`
-        relative flex items-center justify-center text-xs font-bold shadow-sm
-        transition-all duration-75
-        ${isSelected ? 'ring-2 ring-accent' : 'hover:ring-2 hover:ring-accent/60'}
+        relative flex items-center justify-center text-xs font-bold
+        ${isSelected ? 'ring-2 ring-accent z-10' : 'hover:ring-2 hover:ring-accent/60 hover:z-10'}
       `}
       style={{
         backgroundColor: cell.hex,
@@ -93,7 +92,7 @@ export function EditableGrid({
 }: EditableGridProps) {
   if (!grid || grid.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-text-secondary">
+      <div className="flex items-center justify-center h-64 text-callout text-text-secondary">
         No grid data available
       </div>
     );
@@ -110,7 +109,7 @@ export function EditableGrid({
       style={{ userSelect: 'none' }}
     >
       <div
-        className="grid gap-px bg-white/20 overflow-hidden"
+        className="grid gap-px"
         style={{
           gridTemplateColumns: `repeat(${grid[0].length}, ${cellSize}px)`,
         }}

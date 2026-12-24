@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { analyticsService, type AnalyticsMetrics, type AnalyticsSummary } from '../services/analytics';
@@ -6,7 +6,9 @@ import { feedbackService, type FeedbackStats, type RecentFeedbackItem } from '..
 import { MetricsCard } from '../components/dashboard/MetricsCard';
 import { AnalyticsChart } from '../components/dashboard/AnalyticsChart';
 import { FeedbackOverview } from '../components/dashboard/FeedbackOverview';
-import { BarChart3, Download, Users, Image, LogOut, RefreshCw, TrendingUp, MessageSquare, ArrowLeft } from 'lucide-react';
+import { SiteHeader } from '../components/SiteHeader';
+import { Segmented } from '../components/ui/Segmented';
+import { Download, LogOut, RefreshCw, ArrowLeft } from 'lucide-react';
 
 const FEEDBACK_LIMIT = 100;
 
@@ -83,76 +85,51 @@ export function DashboardPage() {
     navigate('/admin/login');
   };
 
-  const tabs: { id: Tab; label: string; icon: JSX.Element; badge?: number }[] = [
-    { id: 'overview', label: 'Overview', icon: <BarChart3 className="w-4 h-4" strokeWidth={1.5} /> },
+  const tabs: { value: Tab; label: ReactNode }[] = [
+    { value: 'overview', label: 'Overview' },
     {
-      id: 'feedback',
-      label: 'Feedback',
-      icon: <MessageSquare className="w-4 h-4" strokeWidth={1.5} />,
-      badge: feedbackStats?.total,
+      value: 'feedback',
+      label: (
+        <>
+          Feedback
+          {!!feedbackStats?.total && <span className="text-text-muted font-normal tabular-nums">{feedbackStats.total}</span>}
+        </>
+      ),
     },
   ];
 
   return (
-    <div className="min-h-screen bg-bg">
-      {/* Header: same bar as the public app */}
-      <header style={{ borderBottom: '1px solid #2e2a26', height: '52px' }}
-              className="flex items-center justify-between px-4 sm:px-7">
-        <div className="flex items-baseline gap-3 min-w-0">
-          <span className="font-serif text-text-primary" style={{ fontSize: '17px' }}>Mosaic Me</span>
-          <span className="chip-label" style={{ marginBottom: 0 }}>Admin</span>
-        </div>
-        <div className="flex items-center gap-5" style={{ fontSize: '12px' }}>
-          <span className="hidden sm:inline text-text-muted truncate">{admin?.email}</span>
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center gap-1.5 text-text-muted hover:text-text-primary transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-            App
-          </button>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-1.5 text-text-muted hover:text-error-light transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
-            Log out
-          </button>
-        </div>
-      </header>
+    <div className="min-h-screen">
+      <SiteHeader section="Admin">
+        <span className="hidden sm:inline text-caption text-text-muted truncate">{admin?.email}</span>
+        <button onClick={() => navigate('/')} className="link-quiet">
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+          App
+        </button>
+        <button onClick={handleLogout} className="link-quiet whitespace-nowrap">
+          <LogOut className="w-4 h-4" strokeWidth={1.75} />
+          Log out
+        </button>
+      </SiteHeader>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        <h1 className="font-serif text-text-primary mb-6" style={{ fontSize: '28px' }}>Dashboard</h1>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-24">
+        <h1 className="text-title mb-6">Dashboard</h1>
 
-        {/* Tabs and controls */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 border-b border-border">
-          <div className="flex gap-1" role="tablist">
-            {tabs.map(({ id, label, icon, badge }) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => setSearchParams(id === 'overview' ? {} : { tab: id })}
-                className={`flex items-center gap-2 px-4 py-2.5 text-sm -mb-px border-b-2 transition-colors ${
-                  tab === id
-                    ? 'border-accent text-text-primary'
-                    : 'border-transparent text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                {icon}
-                {label}
-                {badge !== undefined && badge > 0 && (
-                  <span className="text-xs text-text-muted">{badge}</span>
-                )}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 pb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <Segmented
+            tabs
+            label="Dashboard sections"
+            options={tabs}
+            value={tab}
+            onChange={(id) => setSearchParams(id === 'overview' ? {} : { tab: id })}
+            className="sm:w-72"
+          />
+          <div className="flex items-center gap-2">
             <select
               aria-label="Time period"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className="px-3 py-2 text-sm bg-surface border border-border rounded-sm text-text-primary focus:outline-none focus:border-accent"
+              className="btn-secondary flex-1 sm:flex-none"
             >
               <option value={7}>Last 7 days</option>
               <option value={30}>Last 30 days</option>
@@ -164,86 +141,71 @@ export function DashboardPage() {
               disabled={isLoading}
               aria-label="Refresh"
               title="Refresh"
-              className="p-2.5 bg-surface border border-border hover:border-accent text-text-secondary rounded-sm transition-colors disabled:opacity-50"
+              className="btn-icon"
             >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
             </button>
             {tab === 'overview' && (
-              <button
-                onClick={handleExportCSV}
-                disabled={isExporting}
-                className="flex items-center gap-2 px-3 py-2 text-sm bg-accent hover:bg-accent-hover text-bg rounded-sm transition-colors disabled:opacity-50"
-              >
-                <Download className="w-4 h-4" strokeWidth={1.5} />
-                <span>{isExporting ? 'Exporting…' : 'Export CSV'}</span>
+              <button onClick={handleExportCSV} disabled={isExporting} className="btn-tinted">
+                <Download className="w-4 h-4" strokeWidth={1.75} />
+                {isExporting ? 'Exporting…' : 'Export CSV'}
               </button>
             )}
           </div>
         </div>
 
-        {/* Error message */}
         {error && (
-          <div role="alert" className="mb-6 border border-error/50 bg-error/10 p-4 text-sm text-error-light rounded-sm">
+          <div role="alert" className="mb-6 rounded-control bg-error/20 p-4 text-callout text-text-primary">
             {error}
           </div>
         )}
 
-        {/* Loading state */}
         {isLoading && !metrics ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="w-10 h-10 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
+          <div className="flex items-center justify-center py-24">
+            <span className="spinner text-accent text-2xl" role="status" aria-label="Loading" />
           </div>
-        ) : metrics && tab === 'feedback' ? (
-          <FeedbackOverview stats={feedbackStats} feedback={recentFeedback} days={days} limit={FEEDBACK_LIMIT} />
         ) : metrics ? (
-          <div className="space-y-6">
-            {/* Metrics cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <MetricsCard
-                title="Unique Visitors"
-                value={metrics.unique_visitors}
-                icon={<Users className="w-5 h-5" strokeWidth={1.5} />}
-                description={`Last ${days} days`}
-              />
-              <MetricsCard
-                title="Mosaics Created"
-                value={metrics.mosaics_created}
-                icon={<Image className="w-5 h-5" strokeWidth={1.5} />}
-                description={`Last ${days} days`}
-              />
-              <MetricsCard
-                title="Total Downloads"
-                value={metrics.downloads.total}
-                icon={<Download className="w-5 h-5" strokeWidth={1.5} />}
-                description={`${metrics.mosaics_created > 0
-                  ? ((metrics.downloads.total / metrics.mosaics_created) * 100).toFixed(1)
-                  : '0'}% of mosaics downloaded`}
-              />
-              <MetricsCard
-                title="Satisfaction"
-                value={feedbackStats && feedbackStats.total > 0 ? `${feedbackStats.satisfaction_rate}%` : '—'}
-                icon={<TrendingUp className="w-5 h-5" strokeWidth={1.5} />}
-                description={`${feedbackStats?.total ?? 0} ratings · ${feedbackStats?.with_comment ?? 0} suggestions`}
-              />
-            </div>
-
-            {/* Download breakdown */}
-            <div className="panel grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
-              {[
-                ['Mosaic PNG', metrics.downloads.mosaic_png],
-                ['Instructions PNG', metrics.downloads.instructions_png],
-                ['Shopping CSV', metrics.downloads.shopping_csv],
-              ].map(([label, value]) => (
-                <div key={label} className="p-4">
-                  <p className="chip-label">{label}</p>
-                  <p className="text-xl font-medium text-text-primary mt-1">{value.toLocaleString()}</p>
+          // While another period loads, the old numbers stay in place but step back
+          <div className={`transition-opacity duration-200 ${isLoading ? 'opacity-50' : ''}`} aria-busy={isLoading}>
+            {tab === 'feedback' ? (
+              <FeedbackOverview stats={feedbackStats} feedback={recentFeedback} days={days} limit={FEEDBACK_LIMIT} />
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                  <MetricsCard title="Unique visitors" value={metrics.unique_visitors} description={`Last ${days} days`} />
+                  <MetricsCard title="Mosaics created" value={metrics.mosaics_created} description={`Last ${days} days`} />
+                  <MetricsCard
+                    title="Total downloads"
+                    value={metrics.downloads.total}
+                    description={`${metrics.mosaics_created > 0
+                      ? ((metrics.downloads.total / metrics.mosaics_created) * 100).toFixed(1)
+                      : '0'}% of mosaics downloaded`}
+                  />
+                  <MetricsCard
+                    title="Satisfaction"
+                    value={feedbackStats && feedbackStats.total > 0 ? `${feedbackStats.satisfaction_rate}%` : '—'}
+                    description={`${feedbackStats?.total ?? 0} ratings, ${feedbackStats?.with_comment ?? 0} suggestions`}
+                  />
                 </div>
-              ))}
-            </div>
 
-            {/* Chart */}
-            {summary.length > 0 && (
-              <AnalyticsChart data={summary} />
+                {summary.length > 0 && <AnalyticsChart data={summary} />}
+
+                <section className="panel p-5 sm:p-6">
+                  <h2 className="text-headline font-semibold mb-2">Downloads by file</h2>
+                  <dl className="divide-y divide-border text-callout">
+                    {([
+                      ['Mosaic PNG', metrics.downloads.mosaic_png],
+                      ['Instructions PNG', metrics.downloads.instructions_png],
+                      ['Shopping CSV', metrics.downloads.shopping_csv],
+                    ] as const).map(([label, value]) => (
+                      <div key={label} className="py-3 last:pb-0 flex justify-between gap-4">
+                        <dt className="text-text-secondary">{label}</dt>
+                        <dd className="font-medium tabular-nums">{value.toLocaleString()}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </div>
             )}
           </div>
         ) : null}

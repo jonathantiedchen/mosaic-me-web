@@ -3,150 +3,400 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
+  :root {
+    color-scheme: dark;
+    /* Critically damped spring: fast start, long settle, no overshoot */
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --material: rgb(37 33 29 / 0.72);
+    --material-blur: blur(20px) saturate(160%);
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root {
+      --spring: linear(0, 0.045, 0.151, 0.283, 0.417, 0.541, 0.647, 0.734, 0.803, 0.856, 0.896, 0.925, 0.947, 0.963, 0.974, 0.982, 0.988, 0.994, 0.998, 1);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --material: #25211d;
+      --material-blur: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --material: #1c1917;
+      --material-blur: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
-    @apply min-h-screen bg-bg text-text-primary;
-    font-family: 'DM Sans Variable', system-ui, sans-serif;
-    font-weight: 300;
+    @apply min-h-screen bg-bg text-text-primary font-sans text-body;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    letter-spacing: -0.01em;
-    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  select,
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c4a882;
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .btn-generate {
-    @apply w-full bg-accent text-bg font-sans font-medium text-sm
-           flex items-center justify-center gap-2
-           transition-colors duration-200;
-    padding: 13px 20px;
-    letter-spacing: 0.04em;
-    border-radius: 2px;
+  /* Press feedback starts on pointer-down and springs back on release */
+  .pressable {
+    transition: transform 320ms var(--spring), background-color 160ms ease, color 160ms ease, opacity 160ms ease;
   }
 
-  .btn-generate:hover:not(:disabled) {
-    @apply bg-accent-hover;
+  .pressable:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: 80ms;
   }
 
-  .btn-generate:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  .btn {
+    @apply pressable inline-flex items-center justify-center gap-2 font-sans font-medium text-callout rounded-control select-none whitespace-nowrap;
+    min-height: 40px;
+    padding: 8px 16px;
   }
 
-  .btn-ghost {
-    @apply border text-text-secondary font-sans font-medium text-sm
-           transition-colors duration-200;
-    border-color: #2e2a26;
-    border-radius: 2px;
-    padding: 9px 14px;
+  .btn:disabled {
+    @apply cursor-not-allowed;
+    opacity: 0.45;
   }
 
-  .btn-ghost:hover:not(:disabled) {
-    @apply border-accent text-text-primary;
+  /* One per view: the thing to do next */
+  .btn-primary {
+    @apply btn bg-accent text-bg font-semibold;
+    min-height: 48px;
+    padding: 12px 20px;
   }
 
-  .btn-ghost:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  /* The main action within one tab or step */
+  .btn-tinted {
+    @apply btn text-accent-hover;
+    background: rgb(196 168 130 / 0.16);
   }
 
-  .panel {
-    border: 1px solid #2e2a26;
-    border-radius: 2px;
-    background: #242018;
+  .btn-secondary {
+    @apply btn bg-raised text-text-primary;
   }
 
-  .setting-chip {
-    @apply border bg-surface flex-1;
-    border-color: #2e2a26;
-    border-radius: 2px;
-    padding: 9px 12px;
-    cursor: pointer;
-    transition: border-color 0.2s;
+  .btn-icon {
+    @apply btn bg-raised text-text-subtle;
+    width: 40px;
+    padding: 0;
   }
 
-  .setting-chip:hover,
-  .setting-chip[aria-expanded="true"] {
-    border-color: #c4a882;
+  .btn-danger {
+    @apply btn text-white;
+    background: #b3382b;
   }
 
-  .setting-chip:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .chip-label {
-    @apply font-sans;
-    font-weight: 500;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #968e87;
-    margin-bottom: 2px;
-  }
-
-  .chip-value {
-    @apply font-sans text-text-subtle;
-    font-weight: 500;
-    font-size: 13px;
-  }
-
-  .upload-zone {
-    border: 1px dashed #5a524b;
-    border-radius: 2px;
-    background: #242018;
-    padding: 44px 24px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-  }
-
-  .upload-zone:hover,
-  .upload-zone.drag-active {
-    border-style: solid;
-    border-color: #c4a882;
-    background: #2a241e;
-  }
-
-  .upload-zone.has-error {
-    border-color: #c0392b;
-  }
-
-  .tab-btn {
-    @apply font-sans font-medium text-sm transition-colors duration-200 relative;
-    padding: 14px 12px;
-    color: #968e87;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 639px) {
-    .tab-btn {
-      padding: 12px 4px;
-      font-size: 12px;
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) {
+      @apply bg-accent-hover;
+    }
+    .btn-tinted:hover:not(:disabled) {
+      background: rgb(196 168 130 / 0.24);
+    }
+    .btn-secondary:hover:not(:disabled),
+    .btn-icon:hover:not(:disabled) {
+      background: #3f3933;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #c64133;
     }
   }
 
-  .tab-btn:hover {
-    @apply text-text-subtle;
+  /* Quiet text link in bars and captions, with a comfortable hit area */
+  .link-quiet {
+    @apply pressable inline-flex items-center gap-1.5 text-caption text-text-secondary rounded-inner hover:text-text-primary;
+    padding: 8px;
+    margin: -8px;
   }
 
-  .tab-btn.active {
-    color: #f5f0e8;
+  .link {
+    @apply text-accent underline underline-offset-2 hover:text-accent-hover;
+    text-decoration-color: rgb(196 168 130 / 0.45);
+    transition: color 160ms ease;
   }
 
-  .tab-btn.active::after {
+  .panel {
+    @apply bg-surface rounded-panel;
+  }
+
+  /* Recessed area the mosaic sits in */
+  .well {
+    @apply bg-well rounded-panel;
+  }
+
+  .label {
+    @apply font-sans text-caption font-medium text-text-secondary;
+  }
+
+  .field {
+    @apply w-full bg-well text-text-primary font-sans text-body rounded-control;
+    padding: 10px 13px;
+    border: 1px solid transparent;
+    transition: border-color 160ms ease;
+  }
+
+  .field::placeholder {
+    @apply text-text-muted;
+  }
+
+  .field:focus {
+    @apply border-accent;
+    outline: none;
+  }
+
+  /* Floating controls over photos and the 3D view. A dark, solid enough
+     tint keeps the labels readable over any picture. */
+  .material {
+    background: var(--material);
+    -webkit-backdrop-filter: var(--material-blur);
+    backdrop-filter: var(--material-blur);
+    box-shadow: inset 0 1px 0 rgb(245 240 232 / 0.1), 0 4px 16px rgb(0 0 0 / 0.28);
+  }
+
+  .material .btn {
+    @apply text-text-primary;
+    background: transparent;
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  @media (hover: hover) {
+    .material .btn:hover:not(:disabled) {
+      background: rgb(245 240 232 / 0.12);
+    }
+  }
+
+  /* Sticky header: content scrolls under it and dissolves instead of meeting a line */
+  .site-header {
+    @apply sticky top-0 z-40 flex-shrink-0;
+  }
+
+  .site-header::before {
     content: '';
     position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: #c4a882;
+    inset: 0 0 -20px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(rgb(28 25 23 / 0.94), rgb(28 25 23 / 0.72) 65%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    -webkit-mask-image: linear-gradient(#000 62%, transparent);
+    mask-image: linear-gradient(#000 62%, transparent);
+  }
+
+  /* Segmented control: equal columns, so the thumb needs no measuring */
+  .segmented {
+    @apply relative grid bg-well rounded-control;
+    padding: 3px;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  }
+
+  .segmented-thumb {
+    @apply absolute bg-raised rounded-inner;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / var(--count));
+    transform: translateX(calc(var(--index) * 100%));
+    transition: transform 420ms var(--spring);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(245 240 232 / 0.07);
+  }
+
+  .segment {
+    @apply relative flex flex-col items-center justify-center font-sans font-medium text-callout text-text-secondary rounded-inner select-none;
+    min-height: 38px;
+    padding: 6px 4px;
+    transition: color 160ms ease, transform 320ms var(--spring);
+  }
+
+  .segment[data-selected='true'] {
+    @apply text-text-primary;
+  }
+
+  .segment:active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: 160ms, 80ms;
+  }
+
+  .segment:disabled {
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .segment:hover:not(:disabled) {
+      @apply text-text-primary;
+    }
+  }
+
+  /* Choices that wrap or scroll, such as rooms and filters */
+  .choice {
+    @apply btn text-text-secondary;
+    background: transparent;
+    padding: 8px 14px;
+  }
+
+  .choice[aria-pressed='true'] {
+    @apply bg-raised text-text-primary;
+  }
+
+  @media (hover: hover) {
+    .choice:hover:not(:disabled) {
+      @apply text-text-primary;
+    }
+  }
+
+  .upload-zone {
+    @apply pressable bg-surface rounded-panel text-center cursor-pointer;
+    padding: 40px 24px;
+    outline: 1.5px dashed rgb(245 240 232 / 0.22);
+    outline-offset: -10px;
+  }
+
+  .upload-zone:active {
+    transform: scale(0.99);
+  }
+
+  .upload-zone:hover,
+  .upload-zone:focus-visible,
+  .upload-zone.drag-active {
+    background: #2c2722;
+    outline-color: #c4a882;
+  }
+
+  .upload-zone.drag-active {
+    outline-style: solid;
+    transform: scale(1.01);
+  }
+
+  .upload-zone.has-error {
+    outline-color: #ee8b85;
+  }
+
+  /* A new mosaic comes into focus rather than just fading in */
+  .materialize {
+    animation: materialize 520ms var(--spring) both;
+  }
+
+  @keyframes materialize {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+      filter: blur(10px);
+    }
+  }
+
+  .pop {
+    animation: pop 300ms var(--spring) both;
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  .spinner {
+    @apply inline-block rounded-full animate-spin flex-shrink-0;
+    width: 1.15em;
+    height: 1.15em;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+  }
+
+  .swatch {
+    @apply flex-shrink-0 rounded-[5px];
+    width: 20px;
+    height: 20px;
+    box-shadow: inset 0 0 0 1px rgb(245 240 232 / 0.14);
+  }
+
+  @media (pointer: coarse) {
+    .btn,
+    .segment {
+      min-height: 44px;
+    }
+    .btn-icon {
+      width: 44px;
+    }
+    /* Smaller text makes iOS zoom the page when a field gets focus */
+    .field {
+      font-size: 16px;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .panel,
+    .well,
+    .segmented,
+    .material,
+    .btn {
+      outline: 1px solid rgb(245 240 232 / 0.5);
+      outline-offset: -1px;
+    }
+  }
+
+  /* No travel, scale or blur; colour and opacity changes stay as feedback */
+  @media (prefers-reduced-motion: reduce) {
+    .pressable,
+    .segment {
+      transition-property: background-color, color, opacity;
+    }
+    .pressable:active:not(:disabled),
+    .segment:active:not(:disabled),
+    .upload-zone:active,
+    .upload-zone.drag-active {
+      transform: none;
+    }
+    .btn:active:not(:disabled) {
+      opacity: 0.75;
+    }
+    .segmented-thumb {
+      transition: none;
+    }
+    .materialize,
+    .pop {
+      animation: fade 180ms ease both;
+    }
+    .spinner {
+      animation-duration: 2s;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
   }
 }
 
@@ -154,16 +404,14 @@
 @layer components {
   .legal-prose {
     @apply text-text-subtle;
-    font-size: 15px;
+    font-size: 1rem;
     line-height: 1.7;
   }
   .legal-prose .lead {
-    @apply text-text-secondary mb-8;
-    font-size: 17px;
+    @apply text-text-secondary text-lead mb-10;
   }
   .legal-prose h2 {
-    @apply font-serif text-text-primary mt-10 mb-3;
-    font-size: 22px;
+    @apply text-heading text-text-primary mt-12 mb-3;
   }
   .legal-prose p,
   .legal-prose ul {
@@ -173,10 +421,10 @@
     @apply list-disc pl-6 space-y-1;
   }
   .legal-prose a {
-    @apply text-accent underline hover:text-accent-hover;
+    @apply link;
   }
   .legal-prose strong {
-    @apply text-text-primary font-medium;
+    @apply text-text-primary font-semibold;
   }
 }
 

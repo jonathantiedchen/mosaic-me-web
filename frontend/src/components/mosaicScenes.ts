@@ -255,7 +255,7 @@ function stageStudio(mosaic: THREE.Group, size: number): StagedScene {
 
   return {
     root,
-    background: '#1c1917',
+    background: '#13110f',
     center: new THREE.Vector3(0, 0, 0),
     radius: size * 0.72,
     views: {
