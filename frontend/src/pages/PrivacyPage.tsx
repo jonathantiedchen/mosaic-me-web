@@ -113,7 +113,7 @@ export function PrivacyPage() {
 
       <h2>9. Fonts</h2>
       <p>
-        The fonts on this site (DM Sans and DM Serif Display) are served from our own domain. Your
+        The font on this site (Rubik) is served from our own domain. Your
         browser does not connect to Google or any other font provider.
       </p>
 

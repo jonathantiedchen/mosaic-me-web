@@ -39,7 +39,6 @@
 
   body {
     @apply min-h-screen bg-bg text-text-primary font-sans text-body;
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
@@ -412,7 +411,7 @@
     @apply text-text-secondary text-lead mb-10;
   }
   .legal-prose h2 {
-    @apply font-serif text-heading text-text-primary mt-12 mb-3;
+    @apply text-heading text-text-primary mt-12 mb-3;
   }
   .legal-prose p,
   .legal-prose ul {

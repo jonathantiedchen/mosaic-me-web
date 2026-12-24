@@ -170,7 +170,7 @@ export function Sheet({ label, title, onClosed, children }: SheetProps) {
           onPointerCancel={onPointerUp}
         >
           <span className="sm:hidden absolute top-2 left-1/2 -translate-x-1/2 h-1 w-9 rounded-full bg-text-muted/50" aria-hidden />
-          <h2 className="font-serif text-heading">{title}</h2>
+          <h2 className="text-heading">{title}</h2>
           <button
             type="button"
             onClick={close}

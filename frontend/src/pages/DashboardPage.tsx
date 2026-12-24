@@ -113,7 +113,7 @@ export function DashboardPage() {
       </SiteHeader>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-24">
-        <h1 className="font-serif text-title mb-6">Dashboard</h1>
+        <h1 className="text-title mb-6">Dashboard</h1>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <Segmented

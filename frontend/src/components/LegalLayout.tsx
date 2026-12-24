@@ -26,7 +26,7 @@ export function LegalLayout({ title, children }: LegalLayoutProps) {
       </SiteHeader>
 
       <main className="flex-1 max-w-[44rem] mx-auto w-full px-4 sm:px-6 pt-10 sm:pt-16 pb-24">
-        <h1 className="font-serif text-title mb-6">{title}</h1>
+        <h1 className="text-title mb-6">{title}</h1>
         <div className="legal-prose">{children}</div>
       </main>
 

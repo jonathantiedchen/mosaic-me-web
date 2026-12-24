@@ -61,12 +61,12 @@ export function HomePage() {
             {/* Hero: one message, one action, and the thing you will get */}
             <section className="grid gap-12 lg:gap-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-center">
               <div>
-                <h1 className="font-serif text-display">
-                  Turn photos into <em className="text-accent">LEGO</em> art.
+                <h1 className="text-display">
+                  Turn a photo into a LEGO mosaic
                 </h1>
                 <p className="text-lead text-text-secondary mt-6 mb-8 max-w-[30rem]">
-                  Upload a photo and get a buildable mosaic, a preview of it in your home,
-                  and the parts list to order it. Free, instant and without an account.
+                  See how it looks on a wall, then download the building instructions and
+                  the list of parts to order. It's free and you don't need an account.
                 </p>
                 <ConfigPanel />
               </div>
@@ -87,9 +87,9 @@ export function HomePage() {
             {/* Showcase: real renders at true scale sell the idea */}
             <section className="mt-24 sm:mt-36" aria-labelledby="showcase-title">
               <div className="max-w-xl mb-8 sm:mb-10">
-                <h2 id="showcase-title" className="font-serif text-title">Real rooms. True scale.</h2>
+                <h2 id="showcase-title" className="text-title">See how big it will be</h2>
                 <p className="text-text-secondary mt-3">
-                  Every mosaic is previewed in real interior photos at its actual size, so you know how it will look before ordering a single brick.
+                  The preview places your mosaic in photos of real rooms at its actual size, so you can pick the right one before you order parts.
                 </p>
               </div>
               <div className="grid gap-8 sm:gap-6 sm:grid-cols-2">
@@ -110,11 +110,11 @@ export function HomePage() {
             </section>
 
             <section className="mt-24 sm:mt-36" aria-labelledby="steps-title">
-              <h2 id="steps-title" className="font-serif text-title mb-8 sm:mb-10">From photo to wall</h2>
+              <h2 id="steps-title" className="text-title mb-8 sm:mb-10">How it works</h2>
               <ol className="grid gap-8 sm:gap-10 sm:grid-cols-3">
                 {STEPS.map(({ title, text }, i) => (
                   <li key={title} className="flex sm:block gap-4">
-                    <span className="font-serif text-heading text-accent w-6 flex-shrink-0" aria-hidden>{i + 1}</span>
+                    <span className="text-heading text-text-muted w-6 flex-shrink-0" aria-hidden>{i + 1}</span>
                     <div>
                       <h3 className="text-headline font-semibold sm:mt-2">{title}</h3>
                       <p className="text-callout text-text-secondary mt-1.5">{text}</p>

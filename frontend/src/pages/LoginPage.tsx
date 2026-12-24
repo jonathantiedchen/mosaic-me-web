@@ -63,7 +63,7 @@ export function LoginPage() {
 
       <main className="flex-1 flex items-center justify-center px-4 pb-24">
         <div className="w-full max-w-sm">
-          <h1 className="font-serif text-title">Admin login</h1>
+          <h1 className="text-title">Admin login</h1>
           <p className="text-text-secondary mt-3 mb-8">See how Mosaic Me is used and what people say about it.</p>
 
           {error && (

@@ -6,10 +6,7 @@ export function SiteFooter() {
     <footer className="border-t border-border">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <p className="text-caption text-text-muted">
-            <span className="font-serif text-text-subtle text-headline mr-2">Mosaic Me</span>
-            Made with care
-          </p>
+          <p className="text-headline font-semibold text-text-subtle">Mosaic Me</p>
           <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
             <Link to="/privacy" className="link-quiet">Privacy</Link>
             {/* Goes to the login page first when signed out */}

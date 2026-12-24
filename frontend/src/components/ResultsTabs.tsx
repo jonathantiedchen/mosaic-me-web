@@ -261,7 +261,7 @@ export function ResultsTabs() {
 
             <section className="pt-5" aria-labelledby="parts-title">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <h3 id="parts-title" className="font-serif text-heading">All parts</h3>
+                <h3 id="parts-title" className="text-heading">All parts</h3>
                 <button
                   onClick={() => handleExport('shopping-csv', `shopping-list-${mosaicData.sessionId}.csv`, orderOptions)}
                   disabled={isExporting}
@@ -311,7 +311,7 @@ function InstructionsView({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h3 className="font-serif text-heading mb-2">How to build</h3>
+          <h3 className="text-heading mb-2">How to build</h3>
           <ol className="text-callout text-text-secondary list-decimal pl-5 space-y-1 marker:text-text-muted">
             <li>Each number in the grid stands for a color in the legend.</li>
             <li>Start in the top-left corner and work across, then down.</li>

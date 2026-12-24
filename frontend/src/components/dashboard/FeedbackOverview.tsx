@@ -40,7 +40,7 @@ export function FeedbackOverview({ stats, feedback, days, limit }: FeedbackOverv
       <div className="grid grid-cols-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:gap-4">
         <div className="panel p-4 sm:p-5 col-span-2 md:col-span-1">
           <p className="label">Satisfaction</p>
-          <p className="font-serif text-title mt-1.5">{total > 0 ? `${stats?.satisfaction_rate}%` : '—'}</p>
+          <p className="text-title mt-1.5">{total > 0 ? `${stats?.satisfaction_rate}%` : '—'}</p>
           <div
             className="mt-3 mb-2 h-1.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-well"
             role="img"

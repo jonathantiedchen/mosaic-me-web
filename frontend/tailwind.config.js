@@ -31,14 +31,14 @@ export default {
         'error-light': '#ee8b85',
       },
       fontFamily: {
-        sans: ['"DM Sans Variable"', 'system-ui', 'sans-serif'],
-        serif: ['"DM Serif Display"', 'Georgia', 'serif'],
+        // One family for everything; hierarchy comes from size and weight
+        sans: ['"Rubik Variable"', 'system-ui', 'sans-serif'],
       },
       // Tracking and leading change with size: large text is tight, small text is open
       fontSize: {
-        display: ['clamp(2.75rem, 6.2vw, 4.75rem)', { lineHeight: '0.98', letterSpacing: '-0.022em' }],
-        title: ['clamp(1.875rem, 3.6vw, 2.625rem)', { lineHeight: '1.08', letterSpacing: '-0.014em' }],
-        heading: ['1.5rem', { lineHeight: '1.2', letterSpacing: '-0.008em' }],
+        display: ['clamp(2.5rem, 5.4vw, 4.125rem)', { lineHeight: '1.02', letterSpacing: '-0.03em', fontWeight: '700' }],
+        title: ['clamp(1.625rem, 3vw, 2.125rem)', { lineHeight: '1.15', letterSpacing: '-0.02em', fontWeight: '600' }],
+        heading: ['1.25rem', { lineHeight: '1.3', letterSpacing: '-0.01em', fontWeight: '600' }],
         lead: ['1.125rem', { lineHeight: '1.55', letterSpacing: '-0.008em' }],
         headline: ['1rem', { lineHeight: '1.4', letterSpacing: '-0.006em' }],
         body: ['0.9375rem', { lineHeight: '1.6' }],

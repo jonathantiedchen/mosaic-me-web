@@ -39,7 +39,7 @@ export function SavedMosaics() {
   return (
     <section className="mt-20 sm:mt-28" aria-labelledby="saved-title">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6">
-        <h2 id="saved-title" className="font-serif text-heading">Your saved mosaics</h2>
+        <h2 id="saved-title" className="text-heading">Your saved mosaics</h2>
         <p className="text-caption text-text-muted">Stored in this browser only</p>
       </div>
       <ul className="grid gap-x-4 gap-y-7 sm:gap-x-6 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">

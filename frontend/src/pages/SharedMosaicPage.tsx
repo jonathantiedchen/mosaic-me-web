@@ -33,7 +33,7 @@ export function SharedMosaicPage() {
         </p>
       ) : (
         <div className="max-w-sm text-center">
-          <h1 className="font-serif text-title">Mosaic not found</h1>
+          <h1 className="text-title">Mosaic not found</h1>
           <p className="text-text-secondary mt-3 mb-8">{state}</p>
           <Link to="/" className="btn-primary">Make your own mosaic</Link>
         </div>

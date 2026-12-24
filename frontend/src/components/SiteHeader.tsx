@@ -11,7 +11,7 @@ interface SiteHeaderProps {
 
 /** The same translucent bar on every page */
 export function SiteHeader({ section, linkHome = false, children }: SiteHeaderProps) {
-  const name = <span className="font-serif text-text-primary" style={{ fontSize: '1.25rem', letterSpacing: '-0.005em' }}>Mosaic Me</span>;
+  const name = <span className="text-lead font-bold text-text-primary">Mosaic Me</span>;
   return (
     <header className="site-header">
       <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
