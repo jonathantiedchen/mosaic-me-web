@@ -8,21 +8,18 @@ interface ColorPaletteProps {
 
 export function ColorPalette({ colors, selectedColor, onColorSelect }: ColorPaletteProps) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3 overflow-x-auto">
-      <span className="chip-label flex-shrink-0" style={{ marginBottom: 0 }}>Colors</span>
-      <div className="flex gap-1.5">
+    <div className="px-4 pt-2.5 pb-4 max-h-[124px] overflow-y-auto overscroll-contain" role="group" aria-label="Colors">
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(30px, 1fr))' }}>
         {colors.map((color) => {
           const isSelected = selectedColor?.id === color.id;
           return (
             <button
               key={color.id}
               onClick={() => onColorSelect(color)}
-              className={`flex-shrink-0 rounded-sm touch-manipulation ${
-                isSelected ? 'ring-2 ring-white scale-110' : 'hover:scale-110 hover:ring-2 hover:ring-accent'
-              }`}
-              style={{ backgroundColor: color.hex, width: '28px', height: '28px' }}
+              className={`pressable h-7 [@media(pointer:coarse)]:h-9 rounded-inner border border-white/15 hover:border-white ${isSelected ? '!border-2 !border-white' : ''}`}
+              style={{ backgroundColor: color.hex }}
               title={color.name}
-              aria-label={`Apply ${color.name} to selected pixels`}
+              aria-label={`Apply ${color.name} to selected studs`}
             />
           );
         })}

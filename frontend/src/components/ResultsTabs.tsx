@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Download, ZoomIn, ZoomOut, Edit, AlertTriangle, Image as ImageIcon, Sofa, ListOrdered, ShoppingCart, type LucideIcon } from 'lucide-react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Download, Plus, Minus, Pencil, AlertTriangle, Image as ImageIcon, Sofa, ListOrdered, ShoppingCart, type LucideIcon } from 'lucide-react';
 import { ExportError } from './DownloadsCard';
 import { useMosaic } from '../hooks/useMosaic';
 import { useExport } from '../hooks/useExport';
@@ -7,6 +7,7 @@ import { MosaicEditor } from './MosaicEditor';
 import { apiService } from '../services/api';
 import type { ShoppingListItem, MosaicGridCell, ExportType, ExportOptions } from '../types';
 import { OrderChecklist } from './OrderChecklist';
+import { Segmented } from './ui/Segmented';
 import { orderQuantity } from '../utils/ordering';
 
 // three.js and the room photos are large; only load them when the tab is opened
@@ -22,8 +23,22 @@ const TABS: Record<TabType, { label: string; short: string; icon: LucideIcon }> 
   shopping: { label: 'Shopping', short: 'Parts', icon: ShoppingCart },
 };
 
+const TAB_OPTIONS = (Object.keys(TABS) as TabType[]).map((value) => {
+  const { label, short, icon: Icon } = TABS[value];
+  return {
+    value,
+    label: (
+      <>
+        <Icon className="w-4 h-4 flex-shrink-0 hidden xs:block" strokeWidth={1.75} aria-hidden />
+        <span className="sm:hidden">{short}</span>
+        <span className="hidden sm:inline">{label}</span>
+      </>
+    ),
+  };
+});
+
 export function ResultsTabs() {
-  const { mosaicData, updateMosaicGrid } = useMosaic();
+  const { mosaicData, updateMosaicGrid, isLoading } = useMosaic();
   const { exportFile, isExporting, exportError, clearExportError } = useExport();
   const [activeTab, setActiveTab] = useState<TabType>('preview');
   // null = fit the preview to the available width (the default, so it never overflows on phones)
@@ -31,9 +46,25 @@ export function ResultsTabs() {
   const [naturalWidth, setNaturalWidth] = useState(0);
   const previewBoxRef = useRef<HTMLDivElement>(null);
   const [isEditing, setIsEditing] = useState(false);
+  // The editor fills the window, so bring all of it into view
+  const editorBoxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isEditing) editorBoxRef.current?.scrollIntoView({ block: 'start' });
+  }, [isEditing]);
   // Ordering options apply to every parts list download
   const [spares, setSpares] = useState(false);
   const [baseplates, setBaseplates] = useState(true);
+
+  // Zooming keeps whatever is in the middle in the middle
+  const zoomCenter = useRef<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = previewBoxRef.current;
+    const center = zoomCenter.current;
+    if (!box || !center) return;
+    box.scrollLeft = center.x * box.scrollWidth - box.clientWidth / 2;
+    box.scrollTop = center.y * box.scrollHeight - box.clientHeight / 2;
+    zoomCenter.current = null;
+  }, [zoom]);
 
   if (!mosaicData) {
     return null;
@@ -45,12 +76,18 @@ export function ResultsTabs() {
   const orderOptions = { spares, baseplates };
   const platesToOrder = mosaicData.shoppingList.reduce((sum, item) => sum + orderQuantity(item.quantity, spares), 0);
 
-  const fitZoom = () => {
+  const zoomTo = (next: (current: number) => number) => {
     const box = previewBoxRef.current;
-    return box && naturalWidth ? (box.clientWidth - 32) / naturalWidth : 1;
+    const img = box?.querySelector('img');
+    if (!box || !img || !naturalWidth) return;
+    zoomCenter.current = {
+      x: (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth,
+      y: (box.scrollTop + box.clientHeight / 2) / box.scrollHeight,
+    };
+    setZoom(next(zoom ?? img.clientWidth / naturalWidth));
   };
-  const handleZoomIn = () => setZoom((z) => Math.min((z ?? fitZoom()) + 0.25, 4));
-  const handleZoomOut = () => setZoom((z) => Math.max((z ?? fitZoom()) - 0.25, 0.25));
+  const handleZoomIn = () => zoomTo((z) => Math.min(z + 0.25, 4));
+  const handleZoomOut = () => zoomTo((z) => Math.max(z - 0.25, 0.25));
 
   const handleEditMosaic = () => {
     setIsEditing(true);
@@ -65,198 +102,181 @@ export function ResultsTabs() {
     setIsEditing(false);
   };
 
-  return (
-    <div className="panel overflow-hidden">
-      <div className="border-b border-border">
-        <nav className="flex" role="tablist">
-          {(Object.keys(TABS) as TabType[]).map(tab => {
-            const { label, short, icon: Icon } = TABS[tab];
-            return (
-              <button
-                key={tab}
-                role="tab"
-                aria-selected={activeTab === tab}
-                onClick={() => setActiveTab(tab)}
-                className={`tab-btn flex items-center justify-center gap-1.5${activeTab === tab ? ' active' : ''}`}
-                style={{ flex: 1, minWidth: 0 }}
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} aria-hidden />
-                <span className="sm:hidden">{short}</span>
-                <span className="hidden sm:inline">{label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+  const { metadata } = mosaicData;
 
-      <div className="p-4 sm:p-6">
+  return (
+    <div>
+      <Segmented tabs label="Views of your mosaic" options={TAB_OPTIONS} value={activeTab} onChange={setActiveTab} />
+
+      <div className="mt-5 sm:mt-6" role="tabpanel" aria-label={TABS[activeTab].label}>
         {exportError && (
           <div className="mb-4">
             <ExportError message={exportError} onDismiss={clearExportError} />
           </div>
         )}
         {activeTab === 'preview' && (
-          <div className="space-y-4 sm:space-y-6">
-            {!isEditing ? (
-              <>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
-                  <div className="flex items-center gap-2">
-                    <button onClick={handleZoomOut} disabled={zoom !== null && zoom <= 0.25} className="btn-ghost" aria-label="Zoom out">
-                      <ZoomOut className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
-                    <span className="font-sans text-text-subtle font-medium" style={{ fontSize: '12px', minWidth: '44px', textAlign: 'center' }} aria-live="polite">
-                      {zoom === null ? 'Fit' : `${Math.round(zoom * 100)}%`}
-                    </span>
-                    <button onClick={handleZoomIn} disabled={zoom !== null && zoom >= 4} className="btn-ghost" aria-label="Zoom in">
-                      <ZoomIn className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
-                    {zoom !== null && (
-                      <button onClick={() => setZoom(null)} className="btn-ghost">Fit</button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={handleEditMosaic} className="btn-ghost flex items-center gap-2">
-                      <Edit className="w-4 h-4" strokeWidth={1.5} />
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleExport('mosaic-png', `mosaic-${mosaicData.sessionId}.png`)}
-                      disabled={isExporting}
-                      className="btn-generate"
-                      style={{ width: 'auto', padding: '9px 16px' }}
-                    >
-                      <Download className="w-4 h-4" strokeWidth={1.5} />
-                      {isExporting ? 'Downloading…' : 'Download'}
-                    </button>
-                  </div>
-                </div>
-                <div ref={previewBoxRef} className="border border-border" style={{ borderRadius: '2px', padding: '16px', maxHeight: '70vh', overflow: 'auto' }}>
+          !isEditing ? (
+            <>
+              <div className="relative">
+                <div
+                  ref={previewBoxRef}
+                  className="well p-3 sm:p-6 overflow-auto overscroll-contain"
+                  style={{ maxHeight: '74vh' }}
+                  aria-busy={isLoading}
+                >
                   <img
+                    key={mosaicData.previewUrl}
                     src={mosaicData.previewUrl}
                     alt="Mosaic preview"
                     onLoad={(e) => setNaturalWidth(e.currentTarget.naturalWidth)}
+                    className={`max-w-none block materialize ${zoom === null ? 'mx-auto' : ''}`}
                     style={{
                       // Fit: as wide as the box, but never taller than it (mosaics are square)
-                      width: zoom === null ? 'min(100%, calc(70vh - 34px))' : `${naturalWidth * zoom}px`,
+                      width: zoom === null ? 'min(100%, calc(74vh - 48px))' : `${naturalWidth * zoom}px`,
                       height: 'auto',
-                      margin: zoom === null ? '0 auto' : undefined,
                       imageRendering: 'pixelated',
                     }}
-                    className="max-w-none block"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { label: 'Size', value: `${mosaicData.metadata.baseplateSize}×${mosaicData.metadata.baseplateSize}` },
-                    { label: 'Pieces', value: mosaicData.metadata.totalPieces },
-                    { label: 'Colors', value: mosaicData.metadata.uniqueColors },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="panel p-4">
-                      <p className="chip-label mb-2">{label}</p>
-                      <p className="font-sans text-text-primary font-semibold" style={{ fontSize: '22px', letterSpacing: '-0.03em' }}>{value}</p>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="panel overflow-hidden" style={{ height: '820px' }}>
-                <MosaicEditor
-                  grid={mosaicData.grid}
-                  shoppingList={mosaicData.shoppingList}
-                  pieceType={mosaicData.metadata.pieceType}
-                  onSave={handleSaveEdits}
-                  onCancel={handleCancelEdit}
-                />
+                {isLoading && (
+                  <div className="absolute inset-0 rounded-panel bg-well/60 flex items-center justify-center" role="status">
+                    <span className="material pop rounded-full px-5 py-2.5 flex items-center gap-2.5 text-callout font-medium">
+                      <span className="spinner" aria-hidden /> Placing the bricks…
+                    </span>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center">
+                  <button onClick={handleZoomOut} disabled={zoom !== null && zoom <= 0.25} className="btn-icon" aria-label="Zoom out">
+                    <Minus className="w-4 h-4" strokeWidth={2} />
+                  </button>
+                  <button
+                    onClick={() => setZoom(null)}
+                    aria-label={zoom === null ? 'Fits the view' : `${Math.round(zoom * 100)}%, press to fit the view`}
+                    title="Fit the view"
+                    className="btn !px-0 w-12 text-text-subtle tabular-nums"
+                  >
+                    {zoom === null ? 'Fit' : `${Math.round(zoom * 100)}%`}
+                  </button>
+                  <button onClick={handleZoomIn} disabled={zoom !== null && zoom >= 4} className="btn-icon" aria-label="Zoom in">
+                    <Plus className="w-4 h-4" strokeWidth={2} />
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={handleEditMosaic} disabled={isLoading} className="btn-secondary">
+                    <Pencil className="w-4 h-4 hidden xs:block" strokeWidth={1.75} />
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleExport('mosaic-png', `mosaic-${mosaicData.sessionId}.png`)}
+                    disabled={isExporting}
+                    className="btn-tinted"
+                  >
+                    <Download className="w-4 h-4" strokeWidth={1.75} />
+                    {isExporting ? 'Downloading…' : 'Download'}
+                  </button>
+                </div>
+              </div>
+
+              <dl className="mt-8 flex flex-wrap gap-x-10 sm:gap-x-14 gap-y-5">
+                <Stat label="Studs" value={`${metadata.baseplateSize} × ${metadata.baseplateSize}`} />
+                <Stat label="Pieces" value={metadata.totalPieces.toLocaleString()} />
+                <Stat label="Colors" value={metadata.uniqueColors} />
+              </dl>
+            </>
+          ) : (
+            <div
+              ref={editorBoxRef}
+              className="panel overflow-hidden scroll-mt-[76px]"
+              style={{ height: 'clamp(520px, calc(100dvh - 92px), 900px)' }}
+            >
+              <MosaicEditor
+                grid={mosaicData.grid}
+                shoppingList={mosaicData.shoppingList}
+                pieceType={metadata.pieceType}
+                onSave={handleSaveEdits}
+                onCancel={handleCancelEdit}
+              />
+            </div>
+          )
         )}
 
         {activeTab === '3d' && (
           <Suspense
             fallback={
-              <div className="flex items-center justify-center text-text-secondary text-sm" style={{ height: '320px' }}>
-                Loading…
+              <div className="well flex items-center justify-center text-text-secondary text-callout gap-2.5" style={{ height: '320px' }}>
+                <span className="spinner" aria-hidden /> Loading…
               </div>
             }
           >
-            <MosaicVisualizer grid={mosaicData.grid} pieceType={mosaicData.metadata.pieceType} />
+            <MosaicVisualizer grid={mosaicData.grid} pieceType={metadata.pieceType} />
           </Suspense>
         )}
 
         {activeTab === 'instructions' && (
-          <div className="space-y-4 sm:space-y-6">
-            <div className="flex justify-end">
+          <InstructionsView
+            grid={mosaicData.grid}
+            shoppingList={mosaicData.shoppingList}
+            download={
               <button
                 onClick={() => handleExport('instructions-png', `instructions-${mosaicData.sessionId}.png`)}
                 disabled={isExporting}
-                className="btn-generate"
-                style={{ width: 'auto', padding: '9px 16px' }}
+                className="btn-tinted"
               >
-                <Download className="w-4 h-4" strokeWidth={1.5} />
+                <Download className="w-4 h-4" strokeWidth={1.75} />
                 {isExporting ? 'Downloading…' : 'Download'}
               </button>
-            </div>
-            <div className="border border-border" style={{ borderRadius: '2px', padding: '16px' }}>
-              <InstructionsView grid={mosaicData.grid} shoppingList={mosaicData.shoppingList} />
-            </div>
-          </div>
+            }
+          />
         )}
 
         {activeTab === 'shopping' && (
-          <div className="space-y-8">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex gap-3">
-                <div className="panel px-4 py-3">
-                  <p className="chip-label mb-1">Plates to order</p>
-                  <p className="font-sans text-text-primary font-semibold" style={{ fontSize: '18px', letterSpacing: '-0.02em' }}>
-                    {platesToOrder.toLocaleString()}
-                  </p>
-                </div>
-                <div className="panel px-4 py-3">
-                  <p className="chip-label mb-1">Approx. cost*</p>
-                  <p className="font-sans text-text-primary font-semibold" style={{ fontSize: '18px', letterSpacing: '-0.02em' }}>
-                    ≈ ${Math.round(platesToOrder * 0.06)}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => handleExport('shopping-csv', `shopping-list-${mosaicData.sessionId}.csv`, orderOptions)}
-                disabled={isExporting}
-                className="flex items-center gap-2 font-medium text-accent text-sm"
-                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-              >
-                <Download className="w-4 h-4" strokeWidth={1.5} />
-                Full parts list (CSV)
-              </button>
-            </div>
+          <div className="space-y-5">
+            <dl className="flex flex-wrap gap-x-10 sm:gap-x-14 gap-y-5 pb-1">
+              <Stat label="Plates to order" value={platesToOrder.toLocaleString()} />
+              <Stat label="Approx. cost*" value={`≈ $${Math.round(platesToOrder * 0.06)}`} />
+            </dl>
 
-            <div className="space-y-2">
-              <OrderChecklist
-                key={mosaicData.sessionId}
-                mosaicData={mosaicData}
-                spares={spares}
-                onSparesChange={setSpares}
-                baseplates={baseplates}
-                onBaseplatesChange={setBaseplates}
-                isExporting={isExporting}
-                onExport={handleExport}
-                onShowInstructions={() => setActiveTab('instructions')}
-              />
-              <p className="font-sans text-text-muted" style={{ fontSize: '12px' }}>
-                * Rough estimate at ~$0.06 per 1×1 plate, baseplates not included. Actual prices vary by shop, region and colour.
-              </p>
-            </div>
+            <OrderChecklist
+              key={mosaicData.sessionId}
+              mosaicData={mosaicData}
+              spares={spares}
+              onSparesChange={setSpares}
+              baseplates={baseplates}
+              onBaseplatesChange={setBaseplates}
+              isExporting={isExporting}
+              onExport={handleExport}
+              onShowInstructions={() => setActiveTab('instructions')}
+            />
 
             <BrickLinkPanel
               items={mosaicData.shoppingList}
-              pieceType={mosaicData.metadata.pieceType}
+              pieceType={metadata.pieceType}
               isExporting={isExporting}
               includesBaseplates={baseplates}
               onExport={() => handleExport('bricklink-xml', `bricklink-${mosaicData.sessionId}.xml`, orderOptions)}
             />
 
-            <ShoppingListView items={mosaicData.shoppingList} />
+            <section className="pt-5" aria-labelledby="parts-title">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <h3 id="parts-title" className="font-serif text-heading">All parts</h3>
+                <button
+                  onClick={() => handleExport('shopping-csv', `shopping-list-${mosaicData.sessionId}.csv`, orderOptions)}
+                  disabled={isExporting}
+                  className="btn-secondary"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.75} />
+                  Full parts list (CSV)
+                </button>
+              </div>
+              <ShoppingListView items={mosaicData.shoppingList} />
+            </section>
+
+            <p className="text-caption text-text-muted">
+              * Rough estimate at ~$0.06 per 1×1 plate, baseplates not included. Actual prices vary by shop, region and colour.
+            </p>
           </div>
         )}
       </div>
@@ -264,12 +284,23 @@ export function ResultsTabs() {
   );
 }
 
+function Stat({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex flex-col-reverse">
+      <dt className="text-caption text-text-muted">{label}</dt>
+      <dd className="text-heading font-medium text-text-primary tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
 function InstructionsView({
   grid,
   shoppingList,
+  download,
 }: {
   grid: MosaicGridCell[][];
   shoppingList: ShoppingListItem[];
+  download: ReactNode;
 }) {
   const colorMap = new Map<string, number>();
   shoppingList.forEach((item, index) => {
@@ -277,49 +308,32 @@ function InstructionsView({
   });
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h4 className="chip-label mb-3">Color Legend</h4>
-          <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
-            {shoppingList.map((item, index) => (
-              <div key={item.colorId} className="border-b border-border" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0' }}>
-                <span className="font-sans text-text-muted font-medium" style={{ fontSize: '12px', width: '20px', flexShrink: 0 }}>
-                  {index + 1}
-                </span>
-                <div className="border border-border" style={{ width: '20px', height: '20px', borderRadius: '2px', flexShrink: 0, backgroundColor: item.hex }} />
-                <span className="font-sans text-text-subtle" style={{ fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.colorName}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div>
-          <h4 className="chip-label mb-3">How to Build</h4>
-          <ol className="font-sans text-text-secondary" style={{ fontSize: '12px', lineHeight: 1.8, paddingLeft: '16px' }}>
-            <li>Each number in the grid corresponds to a color in the legend</li>
-            <li>Place LEGO pieces according to the grid pattern</li>
-            <li>Start from the top-left corner, work across and down</li>
-            <li>Use the shopping list to order required pieces</li>
+          <h3 className="font-serif text-heading mb-2">How to build</h3>
+          <ol className="text-callout text-text-secondary list-decimal pl-5 space-y-1 marker:text-text-muted">
+            <li>Each number in the grid stands for a color in the legend.</li>
+            <li>Start in the top-left corner and work across, then down.</li>
+            <li>Use the shopping list to order the pieces you need.</li>
           </ol>
         </div>
+        <div className="flex-shrink-0">{download}</div>
       </div>
-      <div className="border border-border" style={{ borderRadius: '2px', padding: '12px', overflowX: 'auto', overflowY: 'auto' }}>
-        <div
-          className="grid gap-px bg-white/20 inline-block p-px rounded"
-          style={{
-            gridTemplateColumns: `repeat(${grid[0].length}, minmax(20px, 1fr))`,
-          }}
-        >
+
+      <div className="well p-3 sm:p-4 overflow-auto overscroll-contain" style={{ maxHeight: '74vh' }}>
+        <div className="grid gap-px w-max" style={{ gridTemplateColumns: `repeat(${grid[0].length}, 20px)` }}>
           {grid.map((row, rowIndex) =>
             row.map((cell, colIndex) => (
               <div
                 key={`${rowIndex}-${colIndex}`}
-                className="flex items-center justify-center text-xs font-bold"
+                className="flex items-center justify-center font-semibold"
                 style={{
                   backgroundColor: cell.hex,
                   color: getBrightness(cell.rgb) > 128 ? '#000' : '#fff',
                   width: '20px',
                   height: '20px',
+                  fontSize: '11px',
                 }}
                 title={cell.colorName}
               >
@@ -328,6 +342,19 @@ function InstructionsView({
             ))
           )}
         </div>
+      </div>
+
+      <div>
+        <h4 className="label mb-3">Color legend</h4>
+        <ol className="grid grid-cols-1 xs:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-2.5">
+          {shoppingList.map((item, index) => (
+            <li key={item.colorId} className="flex items-center gap-3 min-w-0">
+              <span className="text-caption text-text-secondary font-medium tabular-nums w-5 text-right flex-shrink-0">{index + 1}</span>
+              <span className="swatch" style={{ backgroundColor: item.hex }} />
+              <span className="text-callout text-text-subtle truncate">{item.colorName}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );
@@ -366,46 +393,39 @@ function BrickLinkPanel({
   const unavailable = items.filter((item) => unavailableIds.has(item.colorId));
 
   return (
-    <div className="panel p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section className="panel p-5 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
         <div>
-          <h4 className="font-sans text-text-primary font-semibold" style={{ fontSize: '13px', marginBottom: '12px' }}>
-            Order from BrickLink or Brick Owl
-          </h4>
-          <ol className="font-sans text-text-secondary" style={{ fontSize: '13px', lineHeight: 1.8, paddingLeft: '16px' }}>
+          <h3 className="text-headline font-semibold mb-2">Order from BrickLink or Brick Owl</h3>
+          <ol className="text-callout text-text-secondary list-decimal pl-5 space-y-1 marker:text-text-muted">
             <li>Download the BrickLink XML file</li>
             <li>
-              On <a href="https://www.bricklink.com/v2/wanted/upload.page" target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-hover underline font-bold transition-colors">BrickLink</a>,
+              On <a href="https://www.bricklink.com/v2/wanted/upload.page" target="_blank" rel="noopener noreferrer" className="link">BrickLink</a>,
               open Wanted → Upload, choose "BrickLink XML format" and paste the file's contents
             </li>
             <li>Use Easy Buy on the new wanted list to find stores that have most of your pieces</li>
             <li>For Brick Owl: Wishlist → Import → BrickLink XML</li>
           </ol>
-          <p className="font-sans text-text-muted" style={{ fontSize: '12px', marginTop: '12px' }}>
+          <p className="text-caption text-text-muted mt-3">
             No per-color quantity limit, and often cheaper for large mosaics.
             {includesBaseplates && ' The list includes the baseplate(s).'}
           </p>
         </div>
-        <button
-          onClick={onExport}
-          disabled={isExporting}
-          className="btn-generate"
-          style={{ width: 'auto', padding: '9px 16px' }}
-        >
-          <Download className="w-4 h-4" strokeWidth={1.5} />
+        <button onClick={onExport} disabled={isExporting} className="btn-tinted flex-shrink-0">
+          <Download className="w-4 h-4" strokeWidth={1.75} />
           BrickLink XML
         </button>
       </div>
 
       {unavailable.length > 0 && (
-        <div className="flex items-start gap-3" style={{ marginTop: '16px' }}>
-          <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-accent" strokeWidth={1.5} />
-          <div className="text-sm text-text-secondary leading-relaxed">
-            Not sold as {pieceType} 1×1 plates on BrickLink, so left out of the XML — order these elsewhere or swap the color in the editor:
-            <ul className="mt-2 space-y-1">
+        <div className="flex items-start gap-3 mt-5">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-accent" strokeWidth={1.75} />
+          <div className="text-callout text-text-secondary">
+            Not sold as {pieceType} 1×1 plates on BrickLink, so left out of the XML. Order these elsewhere or swap the color in the editor:
+            <ul className="mt-2.5 space-y-1.5">
               {unavailable.map((item) => (
-                <li key={item.colorId} className="text-accent font-medium flex items-center gap-2">
-                  <div className="w-4 h-4 rounded border border-white/30" style={{ backgroundColor: item.hex }} />
+                <li key={item.colorId} className="text-text-primary flex items-center gap-2.5">
+                  <span className="swatch" style={{ backgroundColor: item.hex }} />
                   {item.colorName}: {item.quantity} pieces
                 </li>
               ))}
@@ -413,52 +433,33 @@ function BrickLinkPanel({
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
 function ShoppingListView({ items }: { items: ShoppingListItem[] }) {
   return (
-    <>
-      {/* Mobile card view (below sm breakpoint) */}
-      <div className="sm:hidden space-y-1">
+    <table className="w-full text-callout">
+      <thead className="sr-only">
+        <tr>
+          <th scope="col">Color</th>
+          <th scope="col">Pieces</th>
+        </tr>
+      </thead>
+      <tbody>
         {items.map((item) => (
-          <div key={item.colorId} className="border-b border-border" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
-            <div className="border border-border" style={{ width: '20px', height: '20px', borderRadius: '2px', flexShrink: 0, backgroundColor: item.hex }} />
-            <p className="font-sans text-text-subtle" style={{ flex: 1, fontSize: '13px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.colorName}</p>
-            <p className="font-sans text-text-primary font-medium" style={{ fontSize: '13px', flexShrink: 0 }}>{item.quantity}</p>
-          </div>
+          <tr key={item.colorId} className="border-b border-border last:border-0">
+            <td className="py-2.5 text-text-subtle">
+              <span className="flex items-center gap-3">
+                <span className="swatch" style={{ backgroundColor: item.hex }} />
+                {item.colorName}
+              </span>
+            </td>
+            <td className="py-2.5 text-right font-medium text-text-primary tabular-nums">{item.quantity}</td>
+          </tr>
         ))}
-      </div>
-
-      {/* Desktop table view (sm breakpoint and above) */}
-      <div className="hidden sm:block overflow-x-auto">
-        <table className="w-full" style={{ borderCollapse: 'collapse' }}>
-          <thead>
-            <tr className="border-b border-border">
-              <th style={{ padding: '8px 12px', textAlign: 'left' }} className="chip-label">Color</th>
-              <th style={{ padding: '8px 12px', textAlign: 'left' }} className="chip-label">Name</th>
-              <th style={{ padding: '8px 12px', textAlign: 'right' }} className="chip-label">Qty</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.colorId} className="border-b border-border">
-                <td style={{ padding: '8px 12px' }}>
-                  <div className="border border-border" style={{ width: '20px', height: '20px', borderRadius: '2px', backgroundColor: item.hex }} />
-                </td>
-                <td className="font-sans text-text-subtle" style={{ padding: '8px 12px', fontSize: '13px' }}>
-                  {item.colorName}
-                </td>
-                <td className="font-sans text-text-primary font-medium" style={{ padding: '8px 12px', fontSize: '13px', textAlign: 'right' }}>
-                  {item.quantity}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+      </tbody>
+    </table>
   );
 }
 

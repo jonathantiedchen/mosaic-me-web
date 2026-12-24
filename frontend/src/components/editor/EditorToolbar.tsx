@@ -1,10 +1,16 @@
-import { Paintbrush, Droplet, Undo, Redo, X as XIcon, RotateCcw, Save } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { BoxSelect, Droplet, Minus, Paintbrush, Plus, Redo2, RotateCcw, Undo2 } from 'lucide-react';
+import { Segmented } from '../ui/Segmented';
 import type { EditorTool } from '../../types';
 
 interface EditorToolbarProps {
   currentTool: EditorTool;
   canUndo: boolean;
   canRedo: boolean;
+  hasSelection: boolean;
+  zoom: number;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
   onToolChange: (tool: EditorTool) => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -14,10 +20,21 @@ interface EditorToolbarProps {
   onCancel: () => void;
 }
 
+const ICON = { className: 'w-[18px] h-[18px]', strokeWidth: 1.75, 'aria-hidden': true } as const;
+
+const TOOLS: { value: EditorTool; label: ReactNode }[] = [
+  { value: 'brush', label: <><Paintbrush {...ICON} />Brush</> },
+  { value: 'fill', label: <><Droplet {...ICON} />Fill</> },
+];
+
 export function EditorToolbar({
   currentTool,
   canUndo,
   canRedo,
+  hasSelection,
+  zoom,
+  onZoomIn,
+  onZoomOut,
   onToolChange,
   onUndo,
   onRedo,
@@ -27,113 +44,41 @@ export function EditorToolbar({
   onCancel,
 }: EditorToolbarProps) {
   return (
-    <div className="bg-surface border-b border-border">
-      {/* First Row: Actions and Save/Cancel */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between px-3 sm:px-4 lg:px-6 py-2 sm:py-3 gap-2 sm:gap-0 border-b border-border">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="text-[10px] xs:text-xs font-semibold text-text-muted uppercase tracking-wider mr-1 sm:mr-2 flex-shrink-0">Actions:</span>
-
-          <button
-            onClick={onUndo}
-            disabled={!canUndo}
-            className={`
-              border px-2.5 py-2 sm:px-3 rounded-sm transition-all duration-200 touch-manipulation
-              ${canUndo
-                ? 'border-border text-text-subtle hover:border-accent hover:text-text-primary'
-                : 'border-border/30 text-text-muted/30 cursor-not-allowed'
-              }
-            `}
-            title="Undo (Ctrl+Z)"
-          >
-            <Undo className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
-
-          <button
-            onClick={onRedo}
-            disabled={!canRedo}
-            className={`
-              border px-2.5 py-2 sm:px-3 rounded-sm transition-all duration-200 touch-manipulation
-              ${canRedo
-                ? 'border-border text-text-subtle hover:border-accent hover:text-text-primary'
-                : 'border-border/30 text-text-muted/30 cursor-not-allowed'
-              }
-            `}
-            title="Redo (Ctrl+Y)"
-          >
-            <Redo className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
-
-          <button
-            onClick={onClearSelection}
-            className="border border-border px-2.5 py-2 sm:px-3 rounded-sm text-text-subtle hover:border-accent hover:text-text-primary transition-all duration-200 touch-manipulation"
-            title="Clear Selection"
-          >
-            <XIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
-
-          <button
-            onClick={onReset}
-            className="border border-border px-2.5 py-2 sm:px-3 rounded-sm text-text-subtle hover:border-accent hover:text-text-primary transition-all duration-200 touch-manipulation"
-            title="Reset to Original"
-          >
-            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
-        </div>
-
-        {/* Save/Cancel Section */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            onClick={onCancel}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-5 sm:py-2.5 bg-surface text-text-subtle rounded-sm hover:text-text-primary transition-all font-semibold border border-border text-xs sm:text-sm touch-manipulation"
-          >
-            <XIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden xs:inline">Cancel</span>
-          </button>
-          <button
-            onClick={onSave}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-5 sm:py-2.5 bg-accent hover:bg-accent-hover text-bg rounded-sm transition-colors font-semibold text-xs sm:text-sm touch-manipulation"
-          >
-            <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden xs:inline">Save Changes</span>
-            <span className="xs:hidden">Save</span>
-          </button>
-        </div>
+    <div className="flex-shrink-0 p-3 sm:p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <button onClick={onCancel} className="btn-secondary">Cancel</button>
+        <h3 className="text-headline font-semibold hidden xs:block">Edit mosaic</h3>
+        <button onClick={onSave} className="btn bg-accent text-bg font-semibold hover:bg-accent-hover">Save changes</button>
       </div>
 
-      {/* Second Row: Tools */}
-      <div className="flex items-center px-3 sm:px-4 lg:px-6 py-2 sm:py-3">
-        <span className="text-[10px] xs:text-xs font-semibold text-text-muted uppercase tracking-wider mr-2 sm:mr-3 flex-shrink-0">Tools:</span>
-
-        <button
-          onClick={() => onToolChange('brush')}
-          className={`
-            flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 rounded-sm font-medium text-xs sm:text-sm transition-all duration-200 touch-manipulation border
-            ${currentTool === 'brush'
-              ? 'bg-accent text-bg border-accent'
-              : 'border-border text-text-subtle hover:border-accent hover:text-text-primary'
-            }
-          `}
-          title="Paint Brush Tool"
-        >
-          <Paintbrush className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span className="hidden xs:inline">Brush</span>
-        </button>
-
-        <button
-          onClick={() => onToolChange('fill')}
-          className={`
-            flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 rounded-sm font-medium text-xs sm:text-sm transition-all duration-200 ml-1.5 sm:ml-2 touch-manipulation border
-            ${currentTool === 'fill'
-              ? 'bg-accent text-bg border-accent'
-              : 'border-border text-text-subtle hover:border-accent hover:text-text-primary'
-            }
-          `}
-          title="Fill Tool (Flood Fill)"
-        >
-          <Droplet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span className="hidden xs:inline">Fill</span>
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <Segmented label="Tool" options={TOOLS} value={currentTool} onChange={onToolChange} className="w-full sm:w-48" />
+        <div className="flex items-center">
+          <ToolButton label="Undo" title="Undo (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} icon={<Undo2 {...ICON} />} />
+          <ToolButton label="Redo" title="Redo (Ctrl+Y)" onClick={onRedo} disabled={!canRedo} icon={<Redo2 {...ICON} />} />
+          <ToolButton label="Clear selection" onClick={onClearSelection} disabled={!hasSelection} icon={<BoxSelect {...ICON} />} />
+          <ToolButton label="Reset to original" onClick={onReset} icon={<RotateCcw {...ICON} />} />
+        </div>
+        <div className="flex items-center">
+          <ToolButton label="Zoom out" onClick={onZoomOut} disabled={zoom <= 0.5} icon={<Minus {...ICON} />} />
+          <span className="text-callout text-text-subtle tabular-nums w-11 text-center">{Math.round(zoom * 100)}%</span>
+          <ToolButton label="Zoom in" onClick={onZoomIn} disabled={zoom >= 3} icon={<Plus {...ICON} />} />
+        </div>
       </div>
     </div>
+  );
+}
+
+function ToolButton({ label, title = label, onClick, disabled, icon }: {
+  label: string;
+  title?: string;
+  onClick: () => void;
+  disabled?: boolean;
+  icon: ReactNode;
+}) {
+  return (
+    <button onClick={onClick} disabled={disabled} title={title} aria-label={label} className="btn-icon !w-10 !bg-transparent hover:enabled:!bg-raised">
+      {icon}
+    </button>
   );
 }

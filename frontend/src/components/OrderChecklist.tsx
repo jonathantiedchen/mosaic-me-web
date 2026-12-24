@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CheckCircle2, Circle, Download, ExternalLink } from 'lucide-react';
+import { Check, Download, ExternalLink } from 'lucide-react';
 import type { ExportOptions, ExportType, MosaicData } from '../types';
 import { baseplateNeed, orderQuantity, pickABrickOrderCount, PICK_A_BRICK_MAX_PER_ELEMENT, SPARE_RATE } from '../utils/ordering';
 
@@ -72,7 +72,7 @@ export function OrderChecklist({
       body: (
         <>
           Pick-a-Brick doesn't sell baseplates. Get {baseplate.count === 1 ? 'one' : `${baseplate.count} of`} LEGO Classic{' '}
-          <a href={`https://www.lego.com/search?q=${baseplate.legoSet}`} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-hover underline">
+          <a href={`https://www.lego.com/search?q=${baseplate.legoSet}`} target="_blank" rel="noopener noreferrer" className="link">
             {baseplate.legoSet} <ExternalLink className="inline w-3 h-3" strokeWidth={1.5} />
           </a>{' '}
           (any colour works, the plates cover it){baseplate.count > 1 && `, laid out ${Math.sqrt(baseplate.count)} × ${Math.sqrt(baseplate.count)}`}.
@@ -99,8 +99,7 @@ export function OrderChecklist({
                 key={i}
                 onClick={() => downloadOrder(i + 1)}
                 disabled={isExporting}
-                className="btn-generate"
-                style={{ width: 'auto', padding: '8px 14px' }}
+                className="btn-tinted"
               >
                 <Download className="w-4 h-4" strokeWidth={1.5} />
                 {orderCount === 1 ? 'Pick-a-Brick list' : `Order ${i + 1} of ${orderCount}`}
@@ -116,7 +115,7 @@ export function OrderChecklist({
       body: (
         <>
           Open{' '}
-          <a href={PICK_A_BRICK_URL} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-hover underline">
+          <a href={PICK_A_BRICK_URL} target="_blank" rel="noopener noreferrer" className="link">
             LEGO Pick-a-Brick <ExternalLink className="inline w-3 h-3" strokeWidth={1.5} />
           </a>
           , choose "Upload List" and select the file. Every colour is added to your bag in one go.
@@ -137,7 +136,7 @@ export function OrderChecklist({
       body: (
         <>
           When the parts arrive, follow the{' '}
-          <button onClick={onShowInstructions} className="text-accent hover:text-accent-hover underline" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
+          <button onClick={onShowInstructions} className="link">
             building instructions
           </button>
           .
@@ -151,58 +150,60 @@ export function OrderChecklist({
   const doneCount = steps.filter((s) => done.includes(s.id)).length;
 
   return (
-    <div className="panel p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <h4 className="font-sans text-text-primary font-semibold" style={{ fontSize: '15px' }}>
-          Order from LEGO Pick-a-Brick
-        </h4>
-        <span className="chip-label">{doneCount} of {steps.length} done</span>
+    <section className="panel p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-headline font-semibold">Order from LEGO Pick-a-Brick</h3>
+        <span className="text-caption text-text-muted tabular-nums">{doneCount} of {steps.length} done</span>
       </div>
-      <p className="font-sans text-text-secondary mb-4" style={{ fontSize: '13px' }}>
+      <p className="text-callout text-text-secondary mt-0.5">
         {plateCount.toLocaleString()} {plateWord} in {items.length} colours
         {spares && ` (incl. ${spareCount.toLocaleString()} spares)`}
         {baseplates && ` + ${baseplate.count} baseplate${baseplate.count === 1 ? '' : 's'}`}
       </p>
 
-      <div className="flex flex-wrap gap-x-6 gap-y-2 mb-5 font-sans text-text-subtle" style={{ fontSize: '13px' }}>
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={spares} onChange={(e) => onSparesChange(e.target.checked)} className="accent-[#c4a882]" />
+      <div className="flex flex-wrap gap-x-7 gap-y-1 mt-3 mb-5 text-callout text-text-subtle">
+        <label className="flex items-center gap-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" checked={spares} onChange={(e) => onSparesChange(e.target.checked)} className="w-[18px] h-[18px] accent-accent" />
           Add {Math.round(SPARE_RATE * 100)}% spare {plateWord}
         </label>
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={baseplates} onChange={(e) => onBaseplatesChange(e.target.checked)} className="accent-[#c4a882]" />
+        <label className="flex items-center gap-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" checked={baseplates} onChange={(e) => onBaseplatesChange(e.target.checked)} className="w-[18px] h-[18px] accent-accent" />
           I need {baseplate.count === 1 ? 'a baseplate' : 'baseplates'}
         </label>
       </div>
 
-      <ol className="space-y-4">
+      <ol className="space-y-5">
         {steps.map((step, index) => {
           const isDone = done.includes(step.id);
           return (
             <li key={step.id} className="flex items-start gap-3">
+              {/* Padding makes the target finger-sized without moving the circle */}
               <button
                 onClick={() => toggle(step.id)}
                 aria-label={isDone ? `Mark step ${index + 1} as not done` : `Mark step ${index + 1} as done`}
                 aria-pressed={isDone}
-                className="flex-shrink-0 mt-0.5"
-                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                className="pressable flex-shrink-0 p-2.5 -m-2.5"
               >
-                {isDone
-                  ? <CheckCircle2 className="w-5 h-5 text-accent" strokeWidth={1.5} />
-                  : <Circle className="w-5 h-5 text-text-muted" strokeWidth={1.5} />}
+                {isDone ? (
+                  <span className="pop w-6 h-6 rounded-full bg-accent text-bg flex items-center justify-center">
+                    <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span className="w-6 h-6 rounded-full border-[1.5px] border-text-muted text-text-secondary text-micro font-semibold flex items-center justify-center">
+                    {index + 1}
+                  </span>
+                )}
               </button>
               <div className="min-w-0 flex-1">
-                <p className={`font-sans font-medium ${isDone ? 'text-text-muted line-through' : 'text-text-primary'}`} style={{ fontSize: '14px' }}>
-                  {index + 1}. {step.title}
+                <p className={`font-medium transition-colors ${isDone ? 'text-text-muted line-through' : 'text-text-primary'}`}>
+                  {step.title}
                 </p>
-                <div className="font-sans text-text-secondary mt-1" style={{ fontSize: '13px', lineHeight: 1.6 }}>
-                  {step.body}
-                </div>
+                <div className="text-callout text-text-secondary mt-1">{step.body}</div>
               </div>
             </li>
           );
         })}
       </ol>
-    </div>
+    </section>
   );
 }
