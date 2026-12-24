@@ -140,7 +140,7 @@ class UserFeedback(Base):
     # NULL for general feedback that isn't about one generated mosaic
     session_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     visitor_hash = Column(String(64), nullable=False, index=True)
-    feedback_type = Column(String(10), nullable=False, index=True)
+    feedback_type = Column(String(20), nullable=False, index=True)
     comment = Column(String(1000), nullable=True)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow, nullable=False, index=True)
 
